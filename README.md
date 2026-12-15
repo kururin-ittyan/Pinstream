@@ -8,42 +8,42 @@ Pinstreamは、Arduino向けに開発したiostreamのような感覚でpinの�
 
 ## 入力系
 
-[] input::pin>>xx;
+[-] input::pin>>xx;
 
 指定したpinの読み取り値を変数xxに格納
 
 （ADConlyにも対応）
 
-[] pullup::pin>>xx;
+[-] pullup::pin>>xx;
 
 pullupとして読み取り
 
-[] dinput::pin>>xx;
+[-] dinput::pin>>xx;
 
 A0~A5をdigitalとして扱う。
 
 ## 出力系
 
-[] output::pin<<xx;
+[-] output::pin<<xx;
 
 普通の出力です。
 
-[] doutput::pin<<xx;
+[-] doutput::pin<<xx;
 
 A0~A5をdigitalとして扱うときに使います。
 
-[] pwm::pin<<xx;
+[-] pwm::pin<<xx;
 
 pwm機能があるピンに限ります。
 
-[] servo::pin<<xx;
+[-] servo::pin<<xx;
 
 servoはServo.hがincludeされているとき使用可能です。
 
 
 ## そのほか
 
-[] 一括操作機能
+[-] 一括操作機能
 
 | 機能 | 構文 | 動作 | 
 |---|---|---|
@@ -51,7 +51,7 @@ servoはServo.hがincludeされているとき使用可能です。
 | 配列出力 | `any << array` | 配列の値をピン番号順に出力 |
 | 一括同値出力 | `any << value` | 複数のピンに同じ値を出力 |
 
-[] ピンの状態管理機能
+[-] ピンの状態管理機能
 
 状態の種類
 | 状態 | 値 | 意味 |
@@ -61,9 +61,12 @@ servoはServo.hがincludeされているとき使用可能です。
 | `fail` | `10` | 失敗 |
 | `bad` | `11` | 破壊 |
 
-[] バージョン取得
+[-] バージョン取得
 
 PINSTREAM_VERSION
+
 MAJOR_VERSION
+
 MINOR_VERSION
+
 PATCH_VERSION
