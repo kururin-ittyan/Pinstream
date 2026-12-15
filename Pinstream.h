@@ -1,10 +1,11 @@
 #pragma once
 #include <Arduino.h>
+#include <utility>
 
-#define PINSTREAM_VERSION "0.56.1"
+#define PINSTREAM_VERSION "0.59.0"
 #define MAJOR_VERSION 0
-#define MINOR_VERSION 56
-#define PATCH_VERSION 1
+#define MINOR_VERSION 59
+#define PATCH_VERSION 0
 
 class Servo;
 
@@ -130,6 +131,14 @@ namespace pinstream{
             return digitalRead(pinnum);
         }
 
+        // bit input
+        template <uint8_t pinnum, bool in_analog>
+        bool readdispatch(bitstag, bool_constant<in_analog>){
+            static_assert(!adconly<pinnum>::value,"adconly pin cannot be digital input");
+            pinMode(pinnum, INPUT);
+            return digitalRead(pinnum) == HIGH;
+        }
+
         
 
 
@@ -141,11 +150,45 @@ namespace pinstream{
         }
 
 
-        template <typename T,typename=void>
-        struct is_servo_defined{static constexpr bool value=false;};
+        // void_t相当（C++11対応）
+        template <typename...>
+        struct make_void {
+            using type = void;
+        };
 
-        template <typename T>
-        struct is_servo_defined<T,decltype(void(sizeof(T)))>{static constexpr bool value=true;};
+        // Servo型のインターフェース確認
+        template <typename T, typename Angle, typename = void>
+        struct is_servo_compatible {
+            static constexpr bool value = false;
+        };
+
+        template <typename T, typename Angle>
+        struct is_servo_compatible<T,Angle,typename make_void<decltype(std::declval<T&>().attach(uint8_t{}),std::declval<T&>().write(std::declval<Angle>()))>::type>{
+            static constexpr bool value = true;
+        };
+
+        // Servo型が適合している場合
+        template <uint8_t pinnum, typename servotype, typename T>
+        typename enable_if<is_servo_compatible<servotype, T>::value,void>::type
+        servo_imple(T angle) {static servotype servo;static bool attached = false;
+            // 初回のみ接続
+            if (!attached) {
+                servo.attach(pinnum);
+                attached = true;
+            }
+            servo.write(angle);
+        }
+
+        // Servo型が適合していない場合
+        template <uint8_t pinnum, typename servotype, typename T>
+        typename enable_if<!is_servo_compatible<servotype, T>::value,void>::type
+        servo_imple(T) {static_assert(is_servo_compatible<servotype, T>::value,"Servo type must provide attach(uint8_t) and write(angle)");}
+
+        template <uint8_t pinnum,bool in_analog,typename T,typename servotype = ::Servo>
+        void writedispatch(servotag,bool_constant<in_analog>,T angle){
+            static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
+            servo_imple<pinnum, servotype>(angle);
+        }
 
         //output
         template <uint8_t pinnum,typename T>
@@ -177,6 +220,7 @@ namespace pinstream{
             digitalWrite(pinnum,val);
         }
 
+        //servo 1 安定時
         template <uint8_t pinnum,typename servotype,typename T>
         typename enable_if<is_servo_defined<servotype>::value,void>::type
         servo_imple(T angle){
@@ -184,17 +228,25 @@ namespace pinstream{
             servo.attach(pinnum);
             servo.write(angle);
         }
-
+        //servo 2
         template <uint8_t pinnum,typename servotype,typename T>
         typename enable_if<!is_servo_defined<servotype>::value,void>::type
         servo_imple(T){
             static_assert(sizeof(T)==0,"servo type is not defined");
         }
-
+        //servo
         template <uint8_t pinnum,bool in_analog,typename T,typename servotype=::Servo>
         void writedispatch(servotag,bool_constant<in_analog>,T angle){
             static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
             servo_imple<pinnum,servotype>(angle);
+        }
+
+        // bit output
+        template <uint8_t pinnum, bool in_analog, typename T>
+        void writedispatch(bitstag, bool_constant<in_analog>, T val){
+            static_assert(!adconly<pinnum>::value,"adconly pin cannot be digital output");
+            pinMode(pinnum, OUTPUT);
+            digitalWrite(pinnum, static_cast<bool>(val) ? HIGH : LOW);
         }
 
         template <uint8_t pinnum,typename modetag,typename T>
