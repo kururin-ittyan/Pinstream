@@ -3,10 +3,10 @@
 #include <utility>
 #include <type_traits>
 
-#define PINSTREAM_VERSION "0.59.168"
+#define PINSTREAM_VERSION "0.59.169"
 #define PINSTREAM_MAJOR_VERSION 0
 #define PINSTREAM_MINOR_VERSION 59
-#define PINSTREAM_PATCH_VERSION 168
+#define PINSTREAM_PATCH_VERSION 169
 
 class Servo;
 
@@ -94,10 +94,15 @@ namespace pinstream{
 
         inline void setstate(uint8_t id,state s){
             if(id>=24)return;
+
+            uint8_t value=static_cast<uint8_t>(s);
+            if(value>0x03)return;
+
             uint8_t byte_idx=id>>2;
             uint8_t bit_shift=(id&0x03)<<1;
-            strage::data[byte_idx]&=~(0x03<<bit_shift);
-            strage::data[byte_idx]|=static_cast<uint8_t>(s)<<bit_shift;
+
+            strage::data[byte_idx]&=static_cast<uint8_t>(~(0x03<<bit_shift));
+            strage::data[byte_idx]|=static_cast<uint8_t>(value<<bit_shift);
         }
 
         //atmega328pのピン番号とポートの対応表
