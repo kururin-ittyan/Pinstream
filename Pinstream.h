@@ -1,11 +1,12 @@
 #pragma once
 #include <Arduino.h>
 #include <utility>
+#include <type_traits>
 
-#define PINSTREAM_VERSION "0.59.0"
+#define PINSTREAM_VERSION "0.59.78"
 #define MAJOR_VERSION 0
 #define MINOR_VERSION 59
-#define PATCH_VERSION 0
+#define PATCH_VERSION 78
 
 class Servo;
 
@@ -144,7 +145,7 @@ namespace pinstream{
 
         template <uint8_t pinnum,typename modetag>
         int readpin(){
-            static_assert(pinnum<=22||pinnum==99,"pin number out of range");
+            static_assert(pinnum<=21||pinnum==99,"pin number out of range");
             using in_analog=bool_constant<isanalog<pinnum>::value||adconly<pinnum>::value>;
             return readdispatch<pinnum>(modetag{},in_analog{});
         }
@@ -155,6 +156,8 @@ namespace pinstream{
         struct make_void {
             using type = void;
         };
+
+        // Validate the Servo interface when servo output is used.
 
         // Servo型のインターフェース確認
         template <typename T, typename Angle, typename = void>
@@ -167,10 +170,28 @@ namespace pinstream{
             static constexpr bool value = true;
         };
 
+        // Keep one servo object for each (pin, Servo type), independent of
+        // the type of the angle expression passed to operator<<.
+        template <uint8_t pinnum, typename servotype>
+        struct servo_holder {
+            static servotype servo;
+            static bool attached;
+        };
+
+        template <uint8_t pinnum, typename servotype>
+        servotype servo_holder<pinnum,servotype>::servo;
+
+        template <uint8_t pinnum, typename servotype>
+        bool servo_holder<pinnum,servotype>::attached = false;
+
         // Servo型が適合している場合
         template <uint8_t pinnum, typename servotype, typename T>
         typename enable_if<is_servo_compatible<servotype, T>::value,void>::type
-        servo_imple(T angle) {static servotype servo;static bool attached = false;
+        servo_imple(T angle) {
+            static_assert(std::is_default_constructible<servotype>::value,
+                "Servo type must be default constructible");
+            auto& servo = servo_holder<pinnum,servotype>::servo;
+            bool& attached = servo_holder<pinnum,servotype>::attached;
             // 初回のみ接続
             if (!attached) {
                 servo.attach(pinnum);
@@ -179,23 +200,25 @@ namespace pinstream{
             servo.write(angle);
         }
 
+
+
         // Servo型が適合していない場合
         template <uint8_t pinnum, typename servotype, typename T>
         typename enable_if<!is_servo_compatible<servotype, T>::value,void>::type
-        servo_imple(T) {static_assert(is_servo_compatible<servotype, T>::value,"Servo type must provide attach(uint8_t) and write(angle)");}
-
+        servo_imple(T) {static_assert(is_servo_compatible<servotype, T>::value,"Servo type is incomplete or must provide attach(uint8_t) and write(angle); include <Servo.h> before using servo:: pin output");}
         template <uint8_t pinnum,bool in_analog,typename T,typename servotype = ::Servo>
         void writedispatch(servotag,bool_constant<in_analog>,T angle){
             static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
             servo_imple<pinnum, servotype>(angle);
         }
 
+
         //output
         template <uint8_t pinnum,typename T>
         void writedispatch(outputtag,bool_constant<true>,T val){
             static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
             pinMode(pinnum,OUTPUT);
-            analogWrite(pinnum,val);
+            digitalWrite(pinnum,val);
         }
 
         template <uint8_t pinnum,typename T>
@@ -218,27 +241,6 @@ namespace pinstream{
             static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
             pinMode(pinnum,OUTPUT);
             digitalWrite(pinnum,val);
-        }
-
-        //servo 1 安定時
-        template <uint8_t pinnum,typename servotype,typename T>
-        typename enable_if<is_servo_defined<servotype>::value,void>::type
-        servo_imple(T angle){
-            static servotype servo;
-            servo.attach(pinnum);
-            servo.write(angle);
-        }
-        //servo 2
-        template <uint8_t pinnum,typename servotype,typename T>
-        typename enable_if<!is_servo_defined<servotype>::value,void>::type
-        servo_imple(T){
-            static_assert(sizeof(T)==0,"servo type is not defined");
-        }
-        //servo
-        template <uint8_t pinnum,bool in_analog,typename T,typename servotype=::Servo>
-        void writedispatch(servotag,bool_constant<in_analog>,T angle){
-            static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
-            servo_imple<pinnum,servotype>(angle);
         }
 
         // bit output
