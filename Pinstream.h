@@ -1,0 +1,383 @@
+#pragma once
+#include <Arduino.h>
+
+#define PINSTREAM_VERSION "0.56.1"
+#define MAJOR_VERSION 0
+#define MINOR_VERSION 56
+#define PATCH_VERSION 1
+
+class Servo;
+
+#define pinstream_pins(tagtype)\
+constexpr pinstream::PinStream<0,tagtype>d0;\
+constexpr pinstream::PinStream<1,tagtype>d1;\
+constexpr pinstream::PinStream<2,tagtype>d2;\
+constexpr pinstream::PinStream<3,tagtype>d3;\
+constexpr pinstream::PinStream<4,tagtype>d4;\
+constexpr pinstream::PinStream<5,tagtype>d5;\
+constexpr pinstream::PinStream<6,tagtype>d6;\
+constexpr pinstream::PinStream<7,tagtype>d7;\
+constexpr pinstream::PinStream<8,tagtype>d8;\
+constexpr pinstream::PinStream<9,tagtype>d9;\
+constexpr pinstream::PinStream<10,tagtype>d10;\
+constexpr pinstream::PinStream<11,tagtype>d11;\
+constexpr pinstream::PinStream<12,tagtype>d12;\
+constexpr pinstream::PinStream<13,tagtype>d13;\
+constexpr pinstream::PinStream<A0,tagtype>a0;\
+constexpr pinstream::PinStream<A1,tagtype>a1;\
+constexpr pinstream::PinStream<A2,tagtype>a2;\
+constexpr pinstream::PinStream<A3,tagtype>a3;\
+constexpr pinstream::PinStream<A4,tagtype>a4;\
+constexpr pinstream::PinStream<A5,tagtype>a5;\
+constexpr pinstream::PinStream<A6,tagtype>a6;\
+constexpr pinstream::PinStream<A7,tagtype>a7;\
+constexpr pinstream::PinStream<99,tagtype>any;
+
+
+
+namespace pinstream{
+    template <uint8_t pinnum,typename modetag>
+    struct PinStream{};
+    template <uint8_t pinnum>
+    struct defaultmode{};
+    enum class state:uint8_t{
+        good=0b00,
+        eof=0b01,
+        fail=0b10,
+        bad=0b11
+    };
+
+    namespace detail{
+        constexpr uint8_t clog=22;
+        constexpr uint8_t cerr=23;
+
+        template <typename Dummy>
+        struct statestrageholder{
+            static uint8_t data[6];
+        };
+
+        template <typename Dummy>
+        uint8_t statestrageholder<Dummy>::data[6]={0,0,0,0,0,0};
+        using strage=statestrageholder<void>;
+
+        //atmega328pのピン番号とポートの対応表
+        // typeのcompilecheck
+        template <uint8_t pinnum>
+        struct ispwm{
+            static constexpr bool value=false;
+        };
+        template <>struct ispwm<3>{static constexpr bool value=true;};
+        template <>struct ispwm<5>{static constexpr bool value=true;};
+        template <>struct ispwm<6>{static constexpr bool value=true;};
+        template <>struct ispwm<9>{static constexpr bool value=true;};
+        template <>struct ispwm<10>{static constexpr bool value=true;};
+        template <>struct ispwm<11>{static constexpr bool value=true;};
+
+
+        template <uint8_t pinnum>
+        struct isanalog{static constexpr bool value=(pinnum>=A0&&pinnum<=A5);};
+        template <uint8_t pinnum>
+        struct adconly{static constexpr bool value=(pinnum==A6||pinnum==A7);};
+
+
+        //mode識別タグ
+        struct inputtag{};
+        struct outputtag{};
+        struct pulluptag{};
+        struct pwmtag{};
+        struct dinputtag{};
+        struct doutputtag{};
+        struct bitstag{};
+        struct servotag{};
+
+
+        //型識別
+        template <bool B>
+        struct bool_constant{};
+
+
+        //detail::enable_if
+        template <bool B,typename T=void>struct enable_if{};
+        template <typename T>struct enable_if<true,T>{using type=T;};
+
+
+        //input
+        //analog
+        template <uint8_t pinnum>
+        int readdispatch(inputtag, bool_constant<true>){
+            pinMode(pinnum,INPUT);
+            return analogRead(pinnum);
+        }
+
+        //digital
+        template <uint8_t pinnum>
+        int readdispatch(inputtag, bool_constant<false>){
+            pinMode(pinnum,INPUT);
+            return digitalRead(pinnum);
+        }
+
+        //pullup
+        template <uint8_t pinnum,bool in_analog>
+        int readdispatch(pulluptag, bool_constant<in_analog>){
+            pinMode(pinnum,INPUT_PULLUP);
+            return digitalRead(pinnum);
+        }
+
+        //dinput
+        template <uint8_t pinnum,bool in_analog>
+        int readdispatch(dinputtag, bool_constant<in_analog>){
+            pinMode(pinnum,INPUT);
+            return digitalRead(pinnum);
+        }
+
+        
+
+
+        template <uint8_t pinnum,typename modetag>
+        int readpin(){
+            static_assert(pinnum<=22||pinnum==99,"pin number out of range");
+            using in_analog=bool_constant<isanalog<pinnum>::value||adconly<pinnum>::value>;
+            return readdispatch<pinnum>(modetag{},in_analog{});
+        }
+
+
+        template <typename T,typename=void>
+        struct is_servo_defined{static constexpr bool value=false;};
+
+        template <typename T>
+        struct is_servo_defined<T,decltype(void(sizeof(T)))>{static constexpr bool value=true;};
+
+        //output
+        template <uint8_t pinnum,typename T>
+        void writedispatch(outputtag,bool_constant<true>,T val){
+            static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
+            pinMode(pinnum,OUTPUT);
+            analogWrite(pinnum,val);
+        }
+
+        template <uint8_t pinnum,typename T>
+        void writedispatch(outputtag,bool_constant<false>,T val){
+            pinMode(pinnum,OUTPUT);
+            digitalWrite(pinnum,val);
+        }
+
+        //pwm
+        template <uint8_t pinnum,bool in_analog,typename T>
+        void writedispatch(pwmtag,bool_constant<in_analog>,T val){
+            static_assert(ispwm<pinnum>::value,"pwm pin only");
+            pinMode(pinnum,OUTPUT);
+            analogWrite(pinnum,val);
+        }
+
+        //doutput
+        template <uint8_t pinnum,bool in_analog,typename T>
+        void writedispatch(doutputtag,bool_constant<in_analog>,T val){
+            static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
+            pinMode(pinnum,OUTPUT);
+            digitalWrite(pinnum,val);
+        }
+
+        template <uint8_t pinnum,typename servotype,typename T>
+        typename enable_if<is_servo_defined<servotype>::value,void>::type
+        servo_imple(T angle){
+            static servotype servo;
+            servo.attach(pinnum);
+            servo.write(angle);
+        }
+
+        template <uint8_t pinnum,typename servotype,typename T>
+        typename enable_if<!is_servo_defined<servotype>::value,void>::type
+        servo_imple(T){
+            static_assert(sizeof(T)==0,"servo type is not defined");
+        }
+
+        template <uint8_t pinnum,bool in_analog,typename T,typename servotype=::Servo>
+        void writedispatch(servotag,bool_constant<in_analog>,T angle){
+            static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
+            servo_imple<pinnum,servotype>(angle);
+        }
+
+        template <uint8_t pinnum,typename modetag,typename T>
+        void writepin(T val){
+            static_assert(pinnum<=21||pinnum==99,"pin number out of range");
+
+            using in_analog=bool_constant<isanalog<pinnum>::value||adconly<pinnum>::value>;
+
+            //dispatch
+            writedispatch<pinnum>(modetag{},in_analog{},val);
+
+        }
+
+
+        inline state getstate(uint8_t id){
+            if(id>=24)return state::bad;
+            uint8_t byte_idx=id>>2;
+            uint8_t bit_shift=(id&0x03)<<1;
+            return static_cast<state>((strage::data[byte_idx]>>bit_shift)&0x03);
+        }
+
+        inline void setstate(uint8_t id,state s){
+            if(id>=24)return;
+            uint8_t byte_idx=id>>2;
+            uint8_t bit_shift=(id&0x03)<<1;
+            strage::data[byte_idx]&=~(0x03<<bit_shift);
+            strage::data[byte_idx]|=static_cast<uint8_t>(s)<<bit_shift;
+        }
+
+        struct statechecker{state target;};
+
+        template <size_t idx,size_t N,typename modetag,typename T>
+        typename enable_if<(idx==N),void>::type
+        read_array_impl(T(&arr)[N]){
+            //終了条件
+        }
+
+        template <size_t idx,size_t N,typename modetag,typename T>
+        typename enable_if<(idx<N),void>::type
+        read_array_impl(T(&arr)[N]){
+            // 処理
+            arr[idx]=static_cast<T>(readpin<idx,modetag>());
+            read_array_impl<idx+1,N,modetag>(arr);
+        }
+        template <uint8_t pinnum,typename modetag,typename T>
+        typename enable_if<adconly<pinnum>::value,void>::type
+        write_safe_impl(T){}
+
+        template <uint8_t pinnum,typename modetag,typename T>
+        typename enable_if<!adconly<pinnum>::value,void>::type
+        write_safe_impl(T val){
+            writepin<pinnum,modetag>(val);
+        }
+
+        template <size_t idx,size_t N,typename modetag,typename T>
+        typename enable_if<(idx==N),void>::type
+        write_array_impl(const T(&)[N]){
+            //終了条件
+        }
+        template <size_t idx,size_t N,typename modetag,typename T>
+        typename enable_if<(idx<N),void>::type
+        write_array_impl(const T (&arr)[N]){
+            // 処理
+            write_safe_impl<idx,modetag>(arr[idx]);
+            write_array_impl<idx+1,N,modetag>(arr);
+        }
+
+        template <size_t idx,typename modetag,typename T>
+        typename enable_if<(idx==20),void>::type
+        write_all_impl(T){}
+
+        template <size_t idx,typename modetag,typename T>
+        typename enable_if<(idx<20),void>::type
+        write_all_impl(T single_val){
+            writepin<idx,modetag>(single_val);
+            write_all_impl<idx+1,modetag>(single_val);
+        }
+
+
+    }
+    template <uint8_t pinnum,typename modetag>
+    bool operator!(PinStream<pinnum,modetag>){
+        return detail::getstate(pinnum)!=state::good;
+    }
+    template <uint8_t pinnum>
+    bool operator!(defaultmode<pinnum>){
+        return detail::getstate(pinnum)!=state::good;
+    }
+
+    //any
+    template <typename modetag,typename T,size_t N>
+    PinStream<99,modetag> operator>>(PinStream<99,modetag> stream,T(&arr)[N]){
+        static_assert(N>0,"array size must be greater than 0");
+        static_assert(N<=22,"array size must be less than or equal to 22");
+        detail::read_array_impl<0,N,modetag>(arr);
+        return stream;
+    }
+
+    //any[]
+    template <typename modetag,typename T,size_t N>
+    PinStream<99,modetag> operator<<(PinStream<99,modetag> stream,const T(&arr)[N]){
+        static_assert(N>0,"array size must be greater than 0");
+        static_assert(N<=22,"array size must be less than or equal to 22");
+        detail::write_array_impl<0,N,modetag>(arr);
+        return stream;
+    }
+
+    //any
+    template <typename modetag,typename T>
+    PinStream<99,modetag> operator<<(PinStream<99,modetag> stream,T single_val){
+        detail::write_all_impl<0,modetag>(single_val);
+        return stream;
+    }
+
+
+
+    constexpr detail::statechecker good{state::good};
+    constexpr detail::statechecker eof{state::eof};
+    constexpr detail::statechecker fail{state::fail};
+    constexpr detail::statechecker bad{state::bad};
+
+    template <uint8_t pinnum,typename modetag>
+    bool operator>>(detail::statechecker checker,PinStream<pinnum,modetag>){
+        return detail::getstate(pinnum)==checker.target;
+    }
+
+
+
+    //<<
+    template <uint8_t pinnum,typename modetag,typename T>
+    typename detail::enable_if<(pinnum<=21),PinStream<pinnum,modetag>>::type operator<<(PinStream<pinnum,modetag>stream,T val){
+        detail::writepin<pinnum,modetag>(val);
+        return stream;
+    }
+
+    //>>
+    template <uint8_t pinnum,typename modetag,typename T>
+    typename detail::enable_if<(pinnum<=21),PinStream<pinnum,modetag>>::type operator>>(PinStream<pinnum,modetag>stream,T&out_val){
+        out_val=static_cast<T>(detail::readpin<pinnum,modetag>());
+        return stream;
+    }
+
+
+    //default pin mode
+    //<<
+    template <uint8_t pinnum,typename T>
+    typename detail::enable_if<(pinnum<=21),defaultmode<pinnum>>::type operator<<(defaultmode<pinnum> stream,T val){
+        detail::writepin<pinnum,detail::outputtag>(val);
+        return stream;
+    }
+    //>>
+    template <uint8_t pinnum,typename T>
+    typename detail::enable_if<(pinnum<=21),defaultmode<pinnum>>::type operator>>(defaultmode<pinnum> stream,T&out_val){
+        out_val=static_cast<T>(detail::readpin<pinnum,detail::inputtag>());
+        return stream;
+    }
+
+
+
+    
+
+}
+
+//マクロによる自動生成
+namespace input{pinstream_pins(pinstream::detail::inputtag);}
+namespace output{pinstream_pins(pinstream::detail::outputtag);}
+namespace pullup{pinstream_pins(pinstream::detail::pulluptag);}
+namespace dinput{pinstream_pins(pinstream::detail::dinputtag);}
+namespace doutput{pinstream_pins(pinstream::detail::doutputtag);}
+namespace bits{pinstream_pins(pinstream::detail::bitstag);}
+namespace pwm{pinstream_pins(pinstream::detail::pwmtag);}
+namespace servo{pinstream_pins(pinstream::detail::servotag);}
+//省略形の許可
+namespace in=input;
+namespace out=output;
+namespace pu=pullup;
+namespace din=dinput;
+namespace dout=doutput;
+namespace b=bits;
+namespace p=pwm;
+namespace s=servo;
+
+
+
+//最終行
+#undef pinstream_pins
