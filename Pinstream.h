@@ -3,10 +3,10 @@
 #include <utility>
 #include <type_traits>
 
-#define PINSTREAM_VERSION "0.59.78"
-#define MAJOR_VERSION 0
-#define MINOR_VERSION 59
-#define PATCH_VERSION 78
+#define PINSTREAM_VERSION "0.59.133"
+#define PINSTREAM_MAJOR_VERSION 0
+#define PINSTREAM_MINOR_VERSION 59
+#define PINSTREAM_PATCH_VERSION 133
 
 class Servo;
 
@@ -91,6 +91,13 @@ namespace pinstream{
         struct doutputtag{};
         struct bitstag{};
         struct servotag{};
+
+        template <typename modetag>
+        struct any_write_allowed { static constexpr bool value = true; };
+        template <>
+        struct any_write_allowed<pwmtag> { static constexpr bool value = false; };
+        template <>
+        struct any_write_allowed<servotag> { static constexpr bool value = false; };
 
 
         //型識別
@@ -214,15 +221,9 @@ namespace pinstream{
 
 
         //output
-        template <uint8_t pinnum,typename T>
-        void writedispatch(outputtag,bool_constant<true>,T val){
+        template <uint8_t pinnum,bool in_analog,typename T>
+        void writedispatch(outputtag,bool_constant<in_analog>,T val){
             static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
-            pinMode(pinnum,OUTPUT);
-            digitalWrite(pinnum,val);
-        }
-
-        template <uint8_t pinnum,typename T>
-        void writedispatch(outputtag,bool_constant<false>,T val){
             pinMode(pinnum,OUTPUT);
             digitalWrite(pinnum,val);
         }
@@ -333,6 +334,8 @@ namespace pinstream{
     bool operator!(PinStream<pinnum,modetag>){
         return detail::getstate(pinnum)!=state::good;
     }
+    template <typename modetag>
+    bool operator!(PinStream<99,modetag>) = delete;
     template <uint8_t pinnum>
     bool operator!(defaultmode<pinnum>){
         return detail::getstate(pinnum)!=state::good;
@@ -350,6 +353,8 @@ namespace pinstream{
     //any[]
     template <typename modetag,typename T,size_t N>
     PinStream<99,modetag> operator<<(PinStream<99,modetag> stream,const T(&arr)[N]){
+        static_assert(detail::any_write_allowed<modetag>::value,
+            "bulk output is disabled for pwm::any and servo::any");
         static_assert(N>0,"array size must be greater than 0");
         static_assert(N<=22,"array size must be less than or equal to 22");
         detail::write_array_impl<0,N,modetag>(arr);
@@ -359,6 +364,8 @@ namespace pinstream{
     //any
     template <typename modetag,typename T>
     PinStream<99,modetag> operator<<(PinStream<99,modetag> stream,T single_val){
+        static_assert(detail::any_write_allowed<modetag>::value,
+            "bulk output is disabled for pwm::any and servo::any");
         detail::write_all_impl<0,modetag>(single_val);
         return stream;
     }
@@ -374,6 +381,8 @@ namespace pinstream{
     bool operator>>(detail::statechecker checker,PinStream<pinnum,modetag>){
         return detail::getstate(pinnum)==checker.target;
     }
+    template <typename modetag>
+    bool operator>>(detail::statechecker,PinStream<99,modetag>) = delete;
 
 
 
