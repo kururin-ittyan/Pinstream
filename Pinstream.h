@@ -3,10 +3,10 @@
 #include <utility>
 #include <type_traits>
 
-#define PINSTREAM_VERSION "0.59.165"
+#define PINSTREAM_VERSION "0.59.166"
 #define PINSTREAM_MAJOR_VERSION 0
 #define PINSTREAM_MINOR_VERSION 59
-#define PINSTREAM_PATCH_VERSION 165
+#define PINSTREAM_PATCH_VERSION 166
 
 class Servo;
 
@@ -471,8 +471,9 @@ namespace pinstream{
     }
     //>>
     template <uint8_t pinnum,typename T>
-    typename detail::enable_if<(pinnum<=21),defaultmode<pinnum>>::type operator>>(defaultmode<pinnum> stream,T&out_val){
-        out_val=static_cast<T>(detail::readpin<pinnum,detail::inputtag>());
+    typename detail::enable_if<(pinnum<=21),defaultmode<pinnum>>::type
+    operator>>(defaultmode<pinnum> stream,T&out_val){
+        if(detail::getstate(pinnum)==state::good)out_val=static_cast<T>(detail::readpin<pinnum,detail::inputtag>());
         return stream;
     }
 
