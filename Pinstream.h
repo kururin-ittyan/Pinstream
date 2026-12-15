@@ -3,10 +3,10 @@
 #include <utility>
 #include <type_traits>
 
-#define PINSTREAM_VERSION "0.59.133"
+#define PINSTREAM_VERSION "0.59.150"
 #define PINSTREAM_MAJOR_VERSION 0
 #define PINSTREAM_MINOR_VERSION 59
-#define PINSTREAM_PATCH_VERSION 133
+#define PINSTREAM_PATCH_VERSION 150
 
 class Servo;
 
@@ -61,6 +61,21 @@ namespace pinstream{
         template <typename Dummy>
         uint8_t statestrageholder<Dummy>::data[6]={0,0,0,0,0,0};
         using strage=statestrageholder<void>;
+
+        inline state getstate(uint8_t id){
+            if(id>=24)return state::bad;
+            uint8_t byte_idx=id>>2;
+            uint8_t bit_shift=(id&0x03)<<1;
+            return static_cast<state>((strage::data[byte_idx]>>bit_shift)&0x03);
+        }
+
+        inline void setstate(uint8_t id,state s){
+            if(id>=24)return;
+            uint8_t byte_idx=id>>2;
+            uint8_t bit_shift=(id&0x03)<<1;
+            strage::data[byte_idx]&=~(0x03<<bit_shift);
+            strage::data[byte_idx]|=static_cast<uint8_t>(s)<<bit_shift;
+        }
 
         //atmega328pのピン番号とポートの対応表
         // typeのcompilecheck
@@ -154,7 +169,9 @@ namespace pinstream{
         int readpin(){
             static_assert(pinnum<=21||pinnum==99,"pin number out of range");
             using in_analog=bool_constant<isanalog<pinnum>::value||adconly<pinnum>::value>;
-            return readdispatch<pinnum>(modetag{},in_analog{});
+            int result=readdispatch<pinnum>(modetag{},in_analog{});
+            setstate(pinnum,state::good);
+            return result;
         }
 
 
@@ -191,6 +208,28 @@ namespace pinstream{
         template <uint8_t pinnum, typename servotype>
         bool servo_holder<pinnum,servotype>::attached = false;
 
+#if defined(INVALID_SERVO)
+        template <uint8_t pinnum, typename servotype>
+        typename enable_if<std::is_same<servotype,::Servo>::value,bool>::type
+        attach_servo(servotype& servo){
+            return servo.attach(pinnum)!=INVALID_SERVO;
+        }
+        template <uint8_t pinnum, typename servotype>
+        typename enable_if<!std::is_same<servotype,::Servo>::value,bool>::type
+        attach_servo(servotype& servo){
+            static_assert(std::is_same<decltype(servo.attach(pinnum)),bool>::value,
+                "Custom Servo attach(pin) must return bool (true on success)");
+            return servo.attach(pinnum);
+        }
+#else
+        template <uint8_t pinnum, typename servotype>
+        bool attach_servo(servotype& servo){
+            static_assert(std::is_same<decltype(servo.attach(pinnum)),bool>::value,
+                "Servo attach(pin) must return bool when INVALID_SERVO is unavailable");
+            return servo.attach(pinnum);
+        }
+#endif
+
         // Servo型が適合している場合
         template <uint8_t pinnum, typename servotype, typename T>
         typename enable_if<is_servo_compatible<servotype, T>::value,void>::type
@@ -201,10 +240,14 @@ namespace pinstream{
             bool& attached = servo_holder<pinnum,servotype>::attached;
             // 初回のみ接続
             if (!attached) {
-                servo.attach(pinnum);
+                if (!attach_servo<pinnum>(servo)) {
+                    setstate(pinnum,state::fail);
+                    return;
+                }
                 attached = true;
             }
             servo.write(angle);
+            setstate(pinnum,state::good);
         }
 
 
@@ -260,24 +303,11 @@ namespace pinstream{
 
             //dispatch
             writedispatch<pinnum>(modetag{},in_analog{},val);
+            if (!std::is_same<modetag,servotag>::value)
+                setstate(pinnum,state::good);
 
         }
 
-
-        inline state getstate(uint8_t id){
-            if(id>=24)return state::bad;
-            uint8_t byte_idx=id>>2;
-            uint8_t bit_shift=(id&0x03)<<1;
-            return static_cast<state>((strage::data[byte_idx]>>bit_shift)&0x03);
-        }
-
-        inline void setstate(uint8_t id,state s){
-            if(id>=24)return;
-            uint8_t byte_idx=id>>2;
-            uint8_t bit_shift=(id&0x03)<<1;
-            strage::data[byte_idx]&=~(0x03<<bit_shift);
-            strage::data[byte_idx]|=static_cast<uint8_t>(s)<<bit_shift;
-        }
 
         struct statechecker{state target;};
 
