@@ -3,10 +3,10 @@
 #include <utility>
 #include <type_traits>
 
-#define PINSTREAM_VERSION "0.59.166"
+#define PINSTREAM_VERSION "0.59.168"
 #define PINSTREAM_MAJOR_VERSION 0
 #define PINSTREAM_MINOR_VERSION 59
-#define PINSTREAM_PATCH_VERSION 166
+#define PINSTREAM_PATCH_VERSION 168
 
 class Servo;
 
@@ -169,7 +169,7 @@ namespace pinstream{
         //pullup
         template <uint8_t pinnum,bool in_analog>
         int readdispatch(pulluptag, bool_constant<in_analog>){
-            static_assert(!adconly<pinnum>::value,"adconly pin cannot be digital input");
+            static_assert(!adconly<pinnum>::value,"Pinstream:adconly pin cannot be digital input");
             pinMode(pinnum,INPUT_PULLUP);
             return digitalRead(pinnum);
         }
@@ -177,7 +177,7 @@ namespace pinstream{
         //dinput
         template <uint8_t pinnum,bool in_analog>
         int readdispatch(dinputtag, bool_constant<in_analog>){
-            static_assert(!adconly<pinnum>::value,"adconly pin cannot be digital input");
+            static_assert(!adconly<pinnum>::value,"Pinstream:adconly pin cannot be digital input");
             pinMode(pinnum,INPUT);
             return digitalRead(pinnum);
         }
@@ -185,7 +185,7 @@ namespace pinstream{
         // bit input
         template <uint8_t pinnum, bool in_analog>
         bool readdispatch(bitstag, bool_constant<in_analog>){
-            static_assert(!adconly<pinnum>::value,"adconly pin cannot be digital input");
+            static_assert(!adconly<pinnum>::value,"Pinstream:adconly pin cannot be digital input");
             pinMode(pinnum, INPUT);
             return digitalRead(pinnum) == HIGH;
         }
@@ -246,7 +246,7 @@ namespace pinstream{
         typename enable_if<is_servo_compatible<servotype, T>::value,void>::type
         servo_imple(T angle) {
             static_assert(std::is_default_constructible<servotype>::value,
-                "Servo type must be default constructible");
+                "Pinstream: Servo type must be default constructible");
             auto& servo = servo_holder<pinnum,servotype>::servo;
             bool& attached = servo_holder<pinnum,servotype>::attached;
             // 初回のみ接続
@@ -265,10 +265,10 @@ namespace pinstream{
         // Servo型が適合していない場合
         template <uint8_t pinnum, typename servotype, typename T>
         typename enable_if<!is_servo_compatible<servotype, T>::value,void>::type
-        servo_imple(T) {static_assert(is_servo_compatible<servotype, T>::value,"Servo type is incomplete or must provide attach(uint8_t) and write(angle); include <Servo.h> before using servo:: pin output");}
+        servo_imple(T) {static_assert(is_servo_compatible<servotype, T>::value,"Pinstream: Servo type is incomplete or must provide attach(uint8_t) and write(angle); include <Servo.h> before using servo:: pin output");}
         template <uint8_t pinnum,bool in_analog,typename T,typename servotype = typename pinstream::servo_type_for_pin<pinnum>::type>
         void writedispatch(servotag,bool_constant<in_analog>,T angle){
-            static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
+            static_assert(!adconly<pinnum>::value,"Pinstream:adconly pin cannot be output");
             servo_imple<pinnum, servotype>(angle);
         }
 
@@ -276,7 +276,7 @@ namespace pinstream{
         // Analog pins use analogWrite in output mode, disincluding ADC-only A6/A7.
         template <uint8_t pinnum,typename T>
         void writedispatch(outputtag,bool_constant<true>,T val){
-            static_assert(isanalog<pinnum>::value,"analog output only");
+            static_assert(isanalog<pinnum>::value,"Pinstream: analog output only");
             pinMode(pinnum,OUTPUT);
             analogWrite(pinnum,val);
         }
@@ -284,7 +284,7 @@ namespace pinstream{
         // D0-D13 use digitalWrite in output mode.
         template <uint8_t pinnum,typename T>
         void writedispatch(outputtag,bool_constant<false>,T val){
-            static_assert(!adconly<pinnum>::value,"adconly pin cannot be digital output");
+            static_assert(!adconly<pinnum>::value,"Pinstream: adconly pin cannot be digital output");
             pinMode(pinnum,OUTPUT);
             digitalWrite(pinnum,val);
         }
@@ -292,8 +292,8 @@ namespace pinstream{
         //pwm
         template <uint8_t pinnum,bool in_analog,typename T>
         void writedispatch(pwmtag,bool_constant<in_analog>,T val){
-            static_assert(!adconly<pinnum>::value,"adconly pin cannot be pwm output");
-            static_assert(ispwm<pinnum>::value,"pwm pin only");
+            static_assert(!adconly<pinnum>::value,"Pinstream: adconly pin cannot be pwm output");
+            static_assert(ispwm<pinnum>::value,"Pinstream: pwm pin only");
             pinMode(pinnum,OUTPUT);
             analogWrite(pinnum,val);
         }
@@ -301,7 +301,7 @@ namespace pinstream{
         //doutput
         template <uint8_t pinnum,bool in_analog,typename T>
         void writedispatch(doutputtag,bool_constant<in_analog>,T val){
-            static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
+            static_assert(!adconly<pinnum>::value,"Pinstream: adconly pin cannot be output");
             pinMode(pinnum,OUTPUT);
             digitalWrite(pinnum,val);
         }
@@ -309,14 +309,14 @@ namespace pinstream{
         // bit output
         template <uint8_t pinnum, bool in_analog, typename T>
         void writedispatch(bitstag, bool_constant<in_analog>, T val){
-            static_assert(!adconly<pinnum>::value,"adconly pin cannot be digital output");
+            static_assert(!adconly<pinnum>::value,"Pinstream: adconly pin cannot be digital output");
             pinMode(pinnum, OUTPUT);
             digitalWrite(pinnum, static_cast<bool>(val) ? HIGH : LOW);
         }
 
         template <uint8_t pinnum,typename modetag,typename T>
         void writepin(T val){
-            static_assert(pinnum<=21,"pin number out of range");
+            static_assert(pinnum<=21,"Pinstream: pin number out of range");
             if (getstate(pinnum)!=state::good) return;
             using in_analog=bool_constant<isanalog<pinnum>::value||adconly<pinnum>::value>;
             writedispatch<pinnum>(modetag{},in_analog{},val);
@@ -389,8 +389,8 @@ namespace pinstream{
     //any
     template <typename modetag,typename T,size_t N>
     PinStream<99,modetag> operator>>(PinStream<99,modetag> stream,T(&arr)[N]){
-        static_assert(N>0,"array size must be greater than 0");
-        static_assert(N<=22,"array size must be less than or equal to 22");
+        static_assert(N>0,"Pinstream: array size must be greater than 0");
+        static_assert(N<=22,"Pinstream: array size must be less than or equal to 22");
         detail::read_array_impl<0,N,modetag>(arr);
         return stream;
     }
@@ -398,10 +398,9 @@ namespace pinstream{
     //any[]
     template <typename modetag,typename T,size_t N>
     PinStream<99,modetag> operator<<(PinStream<99,modetag> stream,const T(&arr)[N]){
-        static_assert(detail::any_write_allowed<modetag>::value,
-            "bulk output is not allowed for this mode");
-        static_assert(N>0,"array size must be greater than 0");
-        static_assert(N<=22,"array size must be less than or equal to 22");
+        static_assert(detail::any_write_allowed<modetag>::value,"Pinstream: bulk output is not allowed for this mode");
+        static_assert(N>0,"Pinstream: array size must be greater than 0");
+        static_assert(N<=22,"Pinstream: array size must be less than or equal to 22");
         detail::write_array_impl<0,N,modetag>(arr);
         return stream;
     }
@@ -409,8 +408,7 @@ namespace pinstream{
     //any
     template <typename modetag,typename T>
     PinStream<99,modetag> operator<<(PinStream<99,modetag> stream,T single_val){
-        static_assert(detail::any_write_allowed<modetag>::value,
-            "bulk output is not allowed for this mode");
+        static_assert(detail::any_write_allowed<modetag>::value,"Pinstream: bulk output is not allowed for this mode");
         detail::write_all_impl<0,modetag>(single_val);
         return stream;
     }
@@ -494,9 +492,14 @@ namespace pwm{pinstream_pins(pinstream::detail::pwmtag);}
 namespace servo{pinstream_pins(pinstream::detail::servotag);}
 //省略形の許可
 namespace in=input;
+namespace read=input;
 namespace out=output;
+namespace o=output;
+namespace write=output;
 namespace pu=pullup;
+namespace up=pullup;
 namespace din=dinput;
+namespace di=dinput;
 namespace dout=doutput;
 namespace b=bits;
 namespace p=pwm;
