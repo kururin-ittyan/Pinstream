@@ -3,10 +3,10 @@
 #include <utility>
 #include <type_traits>
 
-#define PINSTREAM_VERSION "0.59.150"
+#define PINSTREAM_VERSION "0.59.156"
 #define PINSTREAM_MAJOR_VERSION 0
 #define PINSTREAM_MINOR_VERSION 59
-#define PINSTREAM_PATCH_VERSION 150
+#define PINSTREAM_PATCH_VERSION 156
 
 class Servo;
 
@@ -167,10 +167,10 @@ namespace pinstream{
 
         template <uint8_t pinnum,typename modetag>
         int readpin(){
-            static_assert(pinnum<=21||pinnum==99,"pin number out of range");
+            static_assert(pinnum<=21,"pin number out of range");
+            if (getstate(pinnum)!=state::good) return 0;
             using in_analog=bool_constant<isanalog<pinnum>::value||adconly<pinnum>::value>;
             int result=readdispatch<pinnum>(modetag{},in_analog{});
-            setstate(pinnum,state::good);
             return result;
         }
 
@@ -247,7 +247,6 @@ namespace pinstream{
                 attached = true;
             }
             servo.write(angle);
-            setstate(pinnum,state::good);
         }
 
 
@@ -263,10 +262,17 @@ namespace pinstream{
         }
 
 
-        //output
-        template <uint8_t pinnum,bool in_analog,typename T>
-        void writedispatch(outputtag,bool_constant<in_analog>,T val){
+        // A0-A5 use analogWrite in output mode.
+        template <uint8_t pinnum,typename T>
+        void writedispatch(outputtag,bool_constant<true>,T val){
             static_assert(!adconly<pinnum>::value,"adconly pin cannot be output");
+            pinMode(pinnum,OUTPUT);
+            analogWrite(pinnum,val);
+        }
+
+        // D0-D13 use digitalWrite in output mode.
+        template <uint8_t pinnum,typename T>
+        void writedispatch(outputtag,bool_constant<false>,T val){
             pinMode(pinnum,OUTPUT);
             digitalWrite(pinnum,val);
         }
@@ -296,16 +302,24 @@ namespace pinstream{
         }
 
         template <uint8_t pinnum,typename modetag,typename T>
-        void writepin(T val){
-            static_assert(pinnum<=21||pinnum==99,"pin number out of range");
-
+        void writepin_impl(T val,std::true_type){
             using in_analog=bool_constant<isanalog<pinnum>::value||adconly<pinnum>::value>;
-
-            //dispatch
+            if (getstate(pinnum)!=state::good) return;
             writedispatch<pinnum>(modetag{},in_analog{},val);
-            if (!std::is_same<modetag,servotag>::value)
-                setstate(pinnum,state::good);
+        }
 
+        template <uint8_t pinnum,typename modetag,typename T>
+        void writepin_impl(T val,std::false_type){
+            using in_analog=bool_constant<isanalog<pinnum>::value||adconly<pinnum>::value>;
+            if (getstate(pinnum)!=state::good) return;
+            writedispatch<pinnum>(modetag{},in_analog{},val);
+        }
+
+        template <uint8_t pinnum,typename modetag,typename T>
+        void writepin(T val){
+            static_assert(pinnum<=21,"pin number out of range");
+            writepin_impl<pinnum,modetag>(val,
+                std::is_same<modetag,servotag>{});
         }
 
 
@@ -321,7 +335,8 @@ namespace pinstream{
         typename enable_if<(idx<N),void>::type
         read_array_impl(T(&arr)[N]){
             // 処理
-            arr[idx]=static_cast<T>(readpin<idx,modetag>());
+            if (getstate(idx)==state::good)
+                arr[idx]=static_cast<T>(readpin<idx,modetag>());
             read_array_impl<idx+1,N,modetag>(arr);
         }
         template <uint8_t pinnum,typename modetag,typename T>
@@ -407,6 +422,14 @@ namespace pinstream{
     constexpr detail::statechecker fail{state::fail};
     constexpr detail::statechecker bad{state::bad};
 
+    // Clear or explicitly replace one pin's stream state.
+    template <uint8_t pinnum,typename modetag>
+    typename detail::enable_if<(pinnum<=21),PinStream<pinnum,modetag>>::type
+    clear(PinStream<pinnum,modetag> stream,state s=state::good){
+        detail::setstate(pinnum,s);
+        return stream;
+    }
+
     template <uint8_t pinnum,typename modetag>
     bool operator>>(detail::statechecker checker,PinStream<pinnum,modetag>){
         return detail::getstate(pinnum)==checker.target;
@@ -426,7 +449,8 @@ namespace pinstream{
     //>>
     template <uint8_t pinnum,typename modetag,typename T>
     typename detail::enable_if<(pinnum<=21),PinStream<pinnum,modetag>>::type operator>>(PinStream<pinnum,modetag>stream,T&out_val){
-        out_val=static_cast<T>(detail::readpin<pinnum,modetag>());
+        if (detail::getstate(pinnum)==state::good)
+            out_val=static_cast<T>(detail::readpin<pinnum,modetag>());
         return stream;
     }
 
