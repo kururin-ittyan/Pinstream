@@ -91,7 +91,7 @@ namespace pinstream{
         // typeのcompilecheck
         template <uint8_t pinnum>
         struct ispwm{
-            static constexpr bool value=false;
+            static constexpr bool value=is_pwm(pinnum);
         };
 
 
@@ -432,7 +432,7 @@ namespace pinstream{
         return detail::getstate(pinnum)!=state::good;
     }
     template <typename modetag>
-    bool operator!(PinStream<99,modetag>) = delete;
+    bool operator!(PinStream<255,modetag>) = delete;
     template <uint8_t pinnum>
     bool operator!(defaultmode<pinnum>){
         return detail::getstate(pinnum)!=state::good;
@@ -440,7 +440,7 @@ namespace pinstream{
 
     //any
     template <typename modetag,typename T,size_t N>
-    PinStream<99,modetag> operator>>(PinStream<99,modetag> stream,T(&arr)[N]){
+    PinStream<255,modetag> operator>>(PinStream<255,modetag> stream,T(&arr)[N]){
         static_assert(N>0,"Pinstream: array size must be greater than 0");
         static_assert(N<=TOTAL_PIN_NUM,"Pinstream: array size must be less than or equal to TOTAL_PIN_NUM");
         detail::read_array_impl<0,N,modetag>(arr);
@@ -449,7 +449,7 @@ namespace pinstream{
 
     //any[]
     template <typename modetag,typename T,size_t N>
-    PinStream<99,modetag> operator<<(PinStream<99,modetag> stream,const T(&arr)[N]){
+    PinStream<255,modetag> operator<<(PinStream<255,modetag> stream,const T(&arr)[N]){
         static_assert(detail::any_write_allowed<modetag>::value,"Pinstream: bulk output is not allowed for this mode");
         static_assert(N>0,"Pinstream: array size must be greater than 0");
         static_assert(N<=TOTAL_PIN_NUM,"Pinstream: array size must be less than or equal to TOTAL_PIN_NUM");
@@ -459,7 +459,7 @@ namespace pinstream{
 
     //any
     template <typename modetag,typename T>
-    PinStream<99,modetag> operator<<(PinStream<99,modetag> stream,T single_val){
+    PinStream<255,modetag> operator<<(PinStream<255,modetag> stream,T single_val){
         static_assert(detail::any_write_allowed<modetag>::value,"Pinstream: bulk output is not allowed for this mode");
         detail::write_all_impl<0,modetag>(single_val);
         return stream;
@@ -492,7 +492,7 @@ namespace pinstream{
         return detail::getstate(pinnum)==checker.target;
     }
     template <typename modetag>
-    bool operator>>(detail::statechecker,PinStream<99,modetag>) = delete;
+    bool operator>>(detail::statechecker,PinStream<255,modetag>) = delete;
 
 
 
