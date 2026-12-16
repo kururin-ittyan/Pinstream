@@ -50,4 +50,4 @@ constexpr pinstream::PinStream<255,tagtype>any;
 
 #define is_pwm(pin) (pin==3||pin==5||pin==6||pin==9||pin==10||pin==11)
 #define is_analog(pin) (pin>=A0&&pin<=A5)
-#define adconly(pin) (pin==A6||pin==A7)
+#define adc_only(pin) (pin==A6||pin==A7)
