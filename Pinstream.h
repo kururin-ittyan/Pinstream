@@ -3,6 +3,8 @@
 #include <utility>
 #include <type_traits>
 
+%#include "./lang/lang.hpp"
+
 #if defined(__AVR_ATmega328P__)
     #include "boards/atmega328p.hpp"
 #elif defined(__AVR_ATmega2560__)
@@ -365,7 +367,7 @@ namespace pinstream{
         template <size_t idx,typename modetag,typename T>
         typename enable_if<(idx<TOTAL_PIN_NUM),void>::type
         write_all_impl(T single_val){
-            writepin<idx,modetag>(single_val);
+            write_safe_impl<idx,modetag>(single_val);
             write_all_impl<idx+1,modetag>(single_val);
         }
 
