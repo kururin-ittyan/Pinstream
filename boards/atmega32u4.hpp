@@ -3,15 +3,15 @@
 #include <utility>
 #include <type_traits>
 
-#define PINSTREAM_board328p_VERSION "1.0.0"
+#define PINSTREAM_board328p_VERSION "1.2.0"
 
 #define PINSTREAM_board328p_MAJOR_VERSION 1
-#define PINSTREAM_board328p_MINOR_VERSION 0
+#define PINSTREAM_board328p_MINOR_VERSION 2
 #define PINSTREAM_board328p_PATCH_VERSION 0
 
 #define MAX_PIN_NUM 20
 
-#define TOTAL_PIN_NUM 21
+#define TOTAL_PIN_NUM 23
 
 #define PINSTREAM_board328p_NAME "ATmega32U4"
 
