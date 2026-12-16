@@ -5,6 +5,18 @@
 
 #if defined(__AVR_ATmega328P__)
     #include "boards/atmega328p.hpp"
+#elif defined(__AVR_ATmega2560__)
+    #include "boards/atmega_mega.hpp"
+#elif defined(__AVR_ATmega32U4__)
+    #include "boards/atmega32u4.hpp"
+#elif defined(ARDUINO_ARCH_ESP32)||defined(ESP32)
+    #include "boards/esp32.hpp"
+#elif defined(ARDUINO_ARCH_RP2040)||defined(RP2040)
+    #include "boards/rp2040.hpp"
+
+
+#else
+    #error "Unsupported board. Please define the appropriate board header file."
 
 
 #endif
@@ -93,12 +105,15 @@ namespace pinstream{
         struct ispwm{
             static constexpr bool value=is_pwm(pinnum);
         };
-
+        template <uint8_t pinnum>
+        struct in_analog {
+            static constexpr bool value = is_analog(pinnum);
+        };
 
         template <uint8_t pinnum>
-        struct isanalog{static constexpr bool value=(pinnum>=A0&&pinnum<=A5);};
-        template <uint8_t pinnum>
-        struct adconly{static constexpr bool value=(pinnum==A6||pinnum==A7);};
+        struct adconly {
+            static constexpr bool value = adc_only(pinnum);
+        };
 
 
         //mode識別タグ
@@ -409,20 +424,21 @@ namespace pinstream{
         }
     };
 
-    template <typename Logger>
-    struct erasedlogger{
+    template <typename Logger, uint8_t streamid>
+    struct erasedlogger {
         static void* instance;
-        static void(*write_fn)(void*,const char*,size_t);
-        template<typename Logger>
-        static void trampoline(void* inst,const char* data,size_t size){
-            static_cast<Logger*>(inst)->write(data,size);
+        static void(*write_fn)(void*, const char*, size_t);
+
+        static void trampoline(void* inst, const char* data, size_t size) {
+            static_cast<Logger*>(inst)->write(data, size);
         }
-        void write(const char *data,size_t size){
-            if(write_fn==nullptr){
-                 setstate(streamid,state::fail);
-                 return;
+
+        void write(const char* data, size_t size) {
+            if (write_fn == nullptr) {
+                detail::setstate(streamid, state::fail);
+                return;
             }
-            write_fn(instance,data,size);
+            write_fn(instance, data, size);
         }
     };
 
