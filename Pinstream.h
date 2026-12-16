@@ -433,7 +433,22 @@ namespace pinstream{
         }
     }
 
-
+template <typename Logger>
+struct erasedlogger{
+    static void* instance;
+    static void (void*,const char*,size_t);
+    template<typename Logger>
+    static void trampoline(void* inst,const char* data,size_t size){
+        static_cast<Logger*>(inst)->write(data,size);
+    }
+    void write(const char *data,size_t size){
+        if(write_fn==nullptr){
+             setstate(streamid,state::fail);
+             return;
+        }
+        write_fn(instance,data,size)
+    }
+};
 
     template <uint8_t pinnum,typename modetag>
     bool operator!(PinStream<pinnum,modetag>){
