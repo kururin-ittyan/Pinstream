@@ -108,7 +108,7 @@ namespace pinstream{
             static constexpr bool value=is_pwm(pinnum);
         };
         template <uint8_t pinnum>
-        struct in_analog {
+        struct isanalog {
             static constexpr bool value = is_analog(pinnum);
         };
 
