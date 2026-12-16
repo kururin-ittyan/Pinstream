@@ -3,10 +3,10 @@
 #include <utility>
 #include <type_traits>
 
-#define PINSTREAM_VERSION "0.60.0"
+#define PINSTREAM_VERSION "0.60.20"
 #define PINSTREAM_MAJOR_VERSION 0
 #define PINSTREAM_MINOR_VERSION 60
-#define PINSTREAM_PATCH_VERSION 0
+#define PINSTREAM_PATCH_VERSION 20
 
 class Servo;
 
@@ -387,10 +387,10 @@ namespace pinstream{
         //リテラルcahr
         logstream& operator<<(const char* str){
             if(str==nullptr){
-                detail::setstate(streamid,state;;fail);
+                detail::setstate(streamid,state::fail);
                 return *this;
             }
-            target.log(str,strlen(str));
+            target.write(str,strlen(str));
             return *this;
         }
 
@@ -401,13 +401,13 @@ namespace pinstream{
 
         //逃がし
         logstream& operator<<(int val){return *this <<static_cast<long>(val);}
-        logstream& operator<<(unsigned int val)(return *this <<static_cast<unsigned long>(val);}
+        logstream& operator<<(unsigned int val){return *this <<static_cast<unsigned long>(val);}
 
         //符号ありint
         logstream& operator<<(long val){
             char buf[12];
             ltoa(val,buf,10);
-            target.log(buf,strlen(buf));
+            target.write(buf,strlen(buf));
             return *this;
         }
 
@@ -415,7 +415,7 @@ namespace pinstream{
         logstream& operator<<(unsigned long val){
             char buf[11];
             ultoa(val,buf,10);
-            target.log(buf,strlen(buf));
+            target.write(buf,strlen(buf));
             return *this;
         }
 
@@ -423,7 +423,7 @@ namespace pinstream{
         logstream& operator<<(double val){
             char buf[16];
             dtostrf(val,0,6,buf);
-            target.log(buf,strlen(buf));
+            target.write(buf,strlen(buf));
             return *this;
         }
 
@@ -433,22 +433,23 @@ namespace pinstream{
         }
     }
 
-template <typename Logger>
-struct erasedlogger{
-    static void* instance;
-    static void (void*,const char*,size_t);
-    template<typename Logger>
-    static void trampoline(void* inst,const char* data,size_t size){
-        static_cast<Logger*>(inst)->write(data,size);
-    }
-    void write(const char *data,size_t size){
-        if(write_fn==nullptr){
-             setstate(streamid,state::fail);
-             return;
+    template <typename Logger>
+    struct erasedlogger{
+        static void* instance;
+        static void(*write_fn)(void*,const char*,size_t);
+        template<typename Logger>
+        static void trampoline(void* inst,const char* data,size_t size){
+            static_cast<Logger*>(inst)->write(data,size);
         }
-        write_fn(instance,data,size)
-    }
-};
+        };
+        void write(const char *data,size_t size){
+            if(write_fn==nullptr){
+                 setstate(streamid,state::fail);
+                 return;
+            }
+            write_fn(instance,data,size);
+        }
+    };
 
     template <uint8_t pinnum,typename modetag>
     bool operator!(PinStream<pinnum,modetag>){
