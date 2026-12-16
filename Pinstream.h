@@ -3,10 +3,10 @@
 #include <utility>
 #include <type_traits>
 
-#define PINSTREAM_VERSION "0.59.169"
+#define PINSTREAM_VERSION "0.60.0"
 #define PINSTREAM_MAJOR_VERSION 0
-#define PINSTREAM_MINOR_VERSION 59
-#define PINSTREAM_PATCH_VERSION 169
+#define PINSTREAM_MINOR_VERSION 60
+#define PINSTREAM_PATCH_VERSION 0
 
 class Servo;
 
@@ -380,6 +380,61 @@ namespace pinstream{
 
 
     }
+    template <typename Logger,uint8_t streamid>
+    struct logstream{
+        Logger& target;
+
+        //リテラルcahr
+        logstream& operator<<(const char* str){
+            if(str==nullptr){
+                detail::setstate(streamid,state;;fail);
+                return *this;
+            }
+            target.log(str,strlen(str));
+            return *this;
+        }
+
+        //単文字
+        logstream& operator<<(char c){
+            target.write(&c,1);return *this;
+        }
+
+        //逃がし
+        logstream& operator<<(int val){return *this <<static_cast<long>(val);}
+        logstream& operator<<(unsigned int val)(return *this <<static_cast<unsigned long>(val);}
+
+        //符号ありint
+        logstream& operator<<(long val){
+            char buf[12];
+            ltoa(val,buf,10);
+            target.log(buf,strlen(buf));
+            return *this;
+        }
+
+        //符号なしint
+        logstream& operator<<(unsigned long val){
+            char buf[11];
+            ultoa(val,buf,10);
+            target.log(buf,strlen(buf));
+            return *this;
+        }
+
+        //float
+        logstream& operator<<(double val){
+            char buf[16];
+            dtostrf(val,0,6,buf);
+            target.log(buf,strlen(buf));
+            return *this;
+        }
+
+        //bool
+        logstream& operator<<(bool val){
+            return *this << (val?"true":"false");
+        }
+    }
+
+
+
     template <uint8_t pinnum,typename modetag>
     bool operator!(PinStream<pinnum,modetag>){
         return detail::getstate(pinnum)!=state::good;
