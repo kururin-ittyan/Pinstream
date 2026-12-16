@@ -3,16 +3,16 @@
 #include <utility>
 #include <type_traits>
 
-#if defined(__AVR_ATmega328__)
+#if defined(__AVR_ATmega328P__)
     #include "boards/atmega328p.hpp"
 
 
 #endif
 
-#define PINSTREAM_VERSION "0.61.0"
+#define PINSTREAM_VERSION "0.61.2"
 #define PINSTREAM_MAJOR_VERSION 0
 #define PINSTREAM_MINOR_VERSION 61
-#define PINSTREAM_PATCH_VERSION 0
+#define PINSTREAM_PATCH_VERSION 2
 
 class Servo;
 
@@ -407,7 +407,7 @@ namespace pinstream{
         logstream& operator<<(bool val){
             return *this << (val?"true":"false");
         }
-    }
+    };
 
     template <typename Logger>
     struct erasedlogger{
@@ -417,7 +417,6 @@ namespace pinstream{
         static void trampoline(void* inst,const char* data,size_t size){
             static_cast<Logger*>(inst)->write(data,size);
         }
-        };
         void write(const char *data,size_t size){
             if(write_fn==nullptr){
                  setstate(streamid,state::fail);
