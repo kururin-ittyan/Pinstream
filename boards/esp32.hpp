@@ -17,9 +17,6 @@
 
 #define STRAGE_SIZE 12
 
-#define clog 40
-#define cerr 41
-
 #define strage_size 12
 
 #define pinstream_pins(tagtype)\

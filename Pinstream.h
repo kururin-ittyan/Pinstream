@@ -3,7 +3,7 @@
 #include <utility>
 #include <type_traits>
 
-//#include "./lang/lang.hpp"
+%#include "./lang/lang.hpp"
 
 #if defined(__AVR_ATmega328P__)
     #include "boards/atmega328p.hpp"

@@ -17,8 +17,6 @@
 
 #define STRAGE_SIZE 8
 
-#define clog 30
-#define cerr 31
 
 #define strage_size 8
 
