@@ -2,7 +2,7 @@
 
 ## 1. 導入方法
 
-`Pinstream.h` と `boards/` および `lang/` ディレクトリをスケッチまたはライブラリフォルダに配置し、`Pinstream.h` をインクルードします。
+`Pinstream` フォルダごと Arduino の `libraries/` フォルダに配置（または `src/` 内の `Pinstream.h`・`boards/`・`lang/` を使用）し、`Pinstream.h` をインクルードします。
 
 ```cpp
 // 任意: エラーメッセージ言語の選択（未指定時は英語 PINSTREAM_LANG_EN）
