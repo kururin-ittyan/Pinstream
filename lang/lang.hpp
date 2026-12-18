@@ -1,0 +1,91 @@
+#pragma once
+
+#define PINSTREAM_LANG_VERSION "1.1.0"
+#define PINSTREAM_LANG_MAJOR_VERSION 1
+#define PINSTREAM_LANG_MINOR_VERSION 1
+#define PINSTREAM_LANG_PATCH_VERSION 0
+
+// Language selection: define one of
+//   PINSTREAM_LANG_EN (default)
+//   PINSTREAM_LANG_JA
+//   PINSTREAM_LANG_FR
+//   PINSTREAM_LANG_TL
+//   PINSTREAM_LANG_DE
+
+#if !defined(PINSTREAM_LANG_EN) && !defined(PINSTREAM_LANG_JA) && \
+    !defined(PINSTREAM_LANG_FR) && !defined(PINSTREAM_LANG_TL) && \
+    !defined(PINSTREAM_LANG_DE)
+    #define PINSTREAM_LANG_EN
+#endif
+
+#if defined(PINSTREAM_LANG_JA)
+    #define PINSTREAM_MSG_PIN_OUT_OF_RANGE "Pinstream: ピン番号が範囲外です"
+    #define PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT "Pinstream: ADC専用ピンはデジタル入力に使用できません"
+    #define PINSTREAM_MSG_ADCONLY_OUTPUT "Pinstream: ADC専用ピンは出力に使用できません"
+    #define PINSTREAM_MSG_ADCONLY_PWM "Pinstream: ADC専用ピンはPWM出力に使用できません"
+    #define PINSTREAM_MSG_PWM_ONLY "Pinstream: PWM対応ピンのみ使用できます"
+    #define PINSTREAM_MSG_ANALOG_ONLY "Pinstream: アナログ出力対応ピンのみ使用できます"
+    #define PINSTREAM_MSG_SERVO_INCOMPLETE "Pinstream: Servo型が不完全か、attach(uint8_t)とwrite(angle)が未定義です。servo::使用前に<Servo.h>をincludeしてください"
+    #define PINSTREAM_MSG_SERVO_DEFAULT_CONSTRUCTIBLE "Pinstream: Servo型はデフォルト構築可能である必要があります"
+    #define PINSTREAM_MSG_ARRAY_SIZE_ZERO "Pinstream: 配列サイズは0より大きい必要があります"
+    #define PINSTREAM_MSG_ARRAY_SIZE_EXCEEDED "Pinstream: 配列サイズはTOTAL_PIN_NUM以下である必要があります"
+    #define PINSTREAM_MSG_BULK_NOT_ALLOWED "Pinstream: このモードでは一括出力は許可されていません"
+    #define PINSTREAM_MSG_ICS_ID_OUT_OF_RANGE "Pinstream: ICSサーボIDは0〜31の範囲で指定してください"
+    #define PINSTREAM_MSG_TIE_SIZE_MISMATCH "Pinstream: tie()のピン数と配列サイズが一致しません"
+#elif defined(PINSTREAM_LANG_FR)
+    #define PINSTREAM_MSG_PIN_OUT_OF_RANGE "Pinstream: numero de broche hors limites"
+    #define PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT "Pinstream: une broche ADC uniquement ne peut pas etre une entree numerique"
+    #define PINSTREAM_MSG_ADCONLY_OUTPUT "Pinstream: une broche ADC uniquement ne peut pas etre une sortie"
+    #define PINSTREAM_MSG_ADCONLY_PWM "Pinstream: une broche ADC uniquement ne peut pas etre une sortie PWM"
+    #define PINSTREAM_MSG_PWM_ONLY "Pinstream: broche compatible PWM uniquement"
+    #define PINSTREAM_MSG_ANALOG_ONLY "Pinstream: sortie analogique uniquement"
+    #define PINSTREAM_MSG_SERVO_INCOMPLETE "Pinstream: le type Servo est incomplet ou doit fournir attach(uint8_t) et write(angle); incluez <Servo.h> avant d'utiliser servo::"
+    #define PINSTREAM_MSG_SERVO_DEFAULT_CONSTRUCTIBLE "Pinstream: le type Servo doit etre constructible par defaut"
+    #define PINSTREAM_MSG_ARRAY_SIZE_ZERO "Pinstream: la taille du tableau doit etre superieure a 0"
+    #define PINSTREAM_MSG_ARRAY_SIZE_EXCEEDED "Pinstream: la taille du tableau doit etre inferieure ou egale a TOTAL_PIN_NUM"
+    #define PINSTREAM_MSG_BULK_NOT_ALLOWED "Pinstream: la sortie groupee n'est pas autorisee pour ce mode"
+    #define PINSTREAM_MSG_ICS_ID_OUT_OF_RANGE "Pinstream: l'ID du servo ICS doit etre compris entre 0 et 31"
+    #define PINSTREAM_MSG_TIE_SIZE_MISMATCH "Pinstream: la taille du tableau doit correspondre au nombre de broches de tie()"
+#elif defined(PINSTREAM_LANG_TL)
+    #define PINSTREAM_MSG_PIN_OUT_OF_RANGE "Pinstream: lampas sa saklaw ang numero ng pin"
+    #define PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT "Pinstream: hindi maaaring gawing digital input ang pin na para sa ADC lamang"
+    #define PINSTREAM_MSG_ADCONLY_OUTPUT "Pinstream: hindi maaaring gawing output ang pin na para sa ADC lamang"
+    #define PINSTREAM_MSG_ADCONLY_PWM "Pinstream: hindi maaaring gawing PWM output ang pin na para sa ADC lamang"
+    #define PINSTREAM_MSG_PWM_ONLY "Pinstream: para sa PWM pin lamang"
+    #define PINSTREAM_MSG_ANALOG_ONLY "Pinstream: para sa analog output lamang"
+    #define PINSTREAM_MSG_SERVO_INCOMPLETE "Pinstream: kulang ang uri ng Servo o kailangan nito ng attach(uint8_t) at write(angle); i-include ang <Servo.h> bago gamitin ang servo::"
+    #define PINSTREAM_MSG_SERVO_DEFAULT_CONSTRUCTIBLE "Pinstream: kailangang default-constructible ang uri ng Servo"
+    #define PINSTREAM_MSG_ARRAY_SIZE_ZERO "Pinstream: dapat mas malaki sa 0 ang laki ng array"
+    #define PINSTREAM_MSG_ARRAY_SIZE_EXCEEDED "Pinstream: dapat mas maliit o katumbas ng TOTAL_PIN_NUM ang laki ng array"
+    #define PINSTREAM_MSG_BULK_NOT_ALLOWED "Pinstream: hindi pinapayagan ang sabayang output para sa mode na ito"
+    #define PINSTREAM_MSG_ICS_ID_OUT_OF_RANGE "Pinstream: ang ICS servo ID ay dapat nasa pagitan ng 0 at 31"
+    #define PINSTREAM_MSG_TIE_SIZE_MISMATCH "Pinstream: dapat tumugma ang laki ng array sa bilang ng pin sa tie()"
+#elif defined(PINSTREAM_LANG_DE)
+    #define PINSTREAM_MSG_PIN_OUT_OF_RANGE "Pinstream: Pin-Nummer ausserhalb des gueltigen Bereichs"
+    #define PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT "Pinstream: Ein reiner ADC-Pin kann kein digitaler Eingang sein"
+    #define PINSTREAM_MSG_ADCONLY_OUTPUT "Pinstream: Ein reiner ADC-Pin kann kein Ausgang sein"
+    #define PINSTREAM_MSG_ADCONLY_PWM "Pinstream: Ein reiner ADC-Pin kann kein PWM-Ausgang sein"
+    #define PINSTREAM_MSG_PWM_ONLY "Pinstream: Nur fuer PWM-faehige Pins"
+    #define PINSTREAM_MSG_ANALOG_ONLY "Pinstream: Nur fuer analoge Ausgabe"
+    #define PINSTREAM_MSG_SERVO_INCOMPLETE "Pinstream: Servo-Typ ist unvollstaendig oder muss attach(uint8_t) und write(angle) bereitstellen; <Servo.h> vor servo:: einbinden"
+    #define PINSTREAM_MSG_SERVO_DEFAULT_CONSTRUCTIBLE "Pinstream: Servo-Typ muss standardkonstruierbar sein"
+    #define PINSTREAM_MSG_ARRAY_SIZE_ZERO "Pinstream: Array-Groesse muss groesser als 0 sein"
+    #define PINSTREAM_MSG_ARRAY_SIZE_EXCEEDED "Pinstream: Array-Groesse darf hoechstens TOTAL_PIN_NUM sein"
+    #define PINSTREAM_MSG_BULK_NOT_ALLOWED "Pinstream: Sammelausgabe ist fuer diesen Modus nicht zulaessig"
+    #define PINSTREAM_MSG_ICS_ID_OUT_OF_RANGE "Pinstream: Die ICS-Servo-ID muss zwischen 0 und 31 liegen"
+    #define PINSTREAM_MSG_TIE_SIZE_MISMATCH "Pinstream: Die Array-Groesse muss der Pin-Anzahl von tie() entsprechen"
+#else
+    #define PINSTREAM_MSG_PIN_OUT_OF_RANGE "Pinstream: pin number out of range"
+    #define PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT "Pinstream: adconly pin cannot be digital input"
+    #define PINSTREAM_MSG_ADCONLY_OUTPUT "Pinstream: adconly pin cannot be output"
+    #define PINSTREAM_MSG_ADCONLY_PWM "Pinstream: adconly pin cannot be pwm output"
+    #define PINSTREAM_MSG_PWM_ONLY "Pinstream: pwm pin only"
+    #define PINSTREAM_MSG_ANALOG_ONLY "Pinstream: analog output only"
+    #define PINSTREAM_MSG_SERVO_INCOMPLETE "Pinstream: Servo type is incomplete or must provide attach(uint8_t) and write(angle); include <Servo.h> before using servo:: pin output"
+    #define PINSTREAM_MSG_SERVO_DEFAULT_CONSTRUCTIBLE "Pinstream: Servo type must be default constructible"
+    #define PINSTREAM_MSG_ARRAY_SIZE_ZERO "Pinstream: array size must be greater than 0"
+    #define PINSTREAM_MSG_ARRAY_SIZE_EXCEEDED "Pinstream: array size must be less than or equal to TOTAL_PIN_NUM"
+    #define PINSTREAM_MSG_BULK_NOT_ALLOWED "Pinstream: bulk output is not allowed for this mode"
+    #define PINSTREAM_MSG_ICS_ID_OUT_OF_RANGE "Pinstream: ICS servo ID must be between 0 and 31"
+    #define PINSTREAM_MSG_TIE_SIZE_MISMATCH "Pinstream: array size must match the number of pins in tie()"
+#endif

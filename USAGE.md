@@ -1,0 +1,203 @@
+# Pinstream 使用方法ガイド (v1.0.0)
+
+## 1. 導入方法
+
+`Pinstream.h` と `boards/` および `lang/` ディレクトリをスケッチまたはライブラリフォルダに配置し、`Pinstream.h` をインクルードします。
+
+```cpp
+// 任意: エラーメッセージ言語の選択（未指定時は英語 PINSTREAM_LANG_EN）
+// PINSTREAM_LANG_JA / PINSTREAM_LANG_EN / PINSTREAM_LANG_FR / PINSTREAM_LANG_TL / PINSTREAM_LANG_DE
+#define PINSTREAM_LANG_JA
+
+// Servo.h は Pinstream.h の前後どちらでインクルードしても動作します
+#include <Servo.h>
+#include "Pinstream.h"
+```
+
+---
+
+## 2. ピン操作の基本（名前空間別モード）
+
+| 名前空間 | 短縮エイリアス | 用途 | 備考 |
+|---|---|---|---|
+| `input::` | `in::`, `read::` | 通常入力 | アナログピンは `analogRead`、デジタルピンは `digitalRead` |
+| `output::` | `out::`, `o::`, `write::` | 通常出力 | アナログピンは `analogWrite`、デジタルピンは `digitalWrite` |
+| `pullup::` | `pu::`, `up::` | プルアップ入力 | `INPUT_PULLUP` + `digitalRead`（ADC専用ピン不可） |
+| `dinput::` | `din::`, `di::` | デジタル入力 | アナログピンもデジタルとして `digitalRead` |
+| `doutput::` | `dout::` | デジタル出力 | アナログピンもデジタルとして `digitalWrite` |
+| `bits::` | `b::` | 1bitデジタル入出力 | `HIGH` / `LOW` を `bool` 相当で入出力 |
+| `pwm::` | `p::` | PWM出力 | PWM対応ピンのみ許可（非対応ピンはコンパイルエラー） |
+| `servo::` | `s::` | サーボ出力 | 初回書き込み時に自動 `attach` し角度を `write` |
+| `pin::` | なし | デフォルトモード | `<<` は通常出力、`>>` は通常入力として動作 |
+
+```cpp
+int sensor = 0;
+input::a0 >> sensor;
+output::d13 << HIGH;
+pwm::d9 << 128;
+servo::d6 << 90;
+
+// デフォルトモード (pin::)
+pin::d13 << HIGH;
+pin::a0 >> sensor;
+```
+
+---
+
+## 3. ピン拡張機能
+
+### 3.1 トグル (`toggle` / `toggle_pin`)
+
+```cpp
+pinstream::toggle(doutput::d13);
+doutput::d13 << pinstream::toggle_pin;
+pinstream::toggle(pin::d13);
+```
+
+### 3.2 パルス幅計測 (`pulse_in`)
+
+```cpp
+unsigned long us = pinstream::pulse_in(input::d2, HIGH, 1000000UL);
+```
+
+### 3.3 複数ピンのグループ化 (`pinstream::tie`)
+
+任意のピンをまとめて1つのストリームとして読み書きできます。
+
+```cpp
+// 同値一括出力
+pinstream::tie(doutput::d2, doutput::d3, doutput::d4) << HIGH;
+
+// 配列からの個別出力・配列への個別入力
+int outs[3] = {HIGH, LOW, HIGH};
+pinstream::tie(doutput::d2, doutput::d3, doutput::d4) << outs;
+
+int ins[2] = {};
+pinstream::tie(dinput::d5, dinput::d6) >> ins;
+```
+
+### 3.4 演算・変換パイプ (`>> z` / `z >>` / `<< z`)
+
+入出力の途中に変換処理（`map_range`, `clamp`, `scale`, `invert`, `transform`）を挟めます。
+
+```cpp
+int pwm_val = 0;
+// 入力パイプ: A0の値を 0..1023 から 0..255 に変換して格納
+(input::a0 >> pinstream::map_range(0, 1023, 0, 255)) >> pwm_val;
+
+// 反転パイプ
+int pressed = 0;
+pullup::d2 >> pinstream::invert >> pressed;
+
+// 出力パイプ: 0..255 にクランプしてから PWM 出力
+(pinstream::clamp(0, 255) >> pwm::d9) << raw_value;
+(pwm::d9 << pinstream::clamp(0, 255)) << raw_value;
+
+// 任意の関数/ラムダ式
+int doubled = 0;
+input::a0 >> pinstream::transform([](int v) { return v * 2; }) >> doubled;
+```
+
+---
+
+## 4. 一括操作 (`any`)
+
+ピン番号順に配列へ読み取り、または配列・単一値を一括出力します（ADC専用ピンは安全にスキップされます）。
+
+```cpp
+int all_pins[TOTAL_PIN_NUM] = {};
+dinput::any >> all_pins;
+
+int pattern[4] = {HIGH, LOW, HIGH, LOW};
+doutput::any << pattern;
+
+bits::any << LOW; // 全出力可能ピンを LOW に設定
+```
+
+---
+
+## 5. ログストリーム (`clog` / `cerr` / `logstream` / `erasedlogger`)
+
+`Serial`、`Wire` (I2C)、`HardwareSerial` (UART)、`SPI`ラッパーなど、`write(const char*, size_t)` または `write(const uint8_t*, size_t)` を持つ任意の出力先を利用できます。
+
+### 方法A: ポインタを使わない方法（テンプレート・参照版 `logstream`）
+
+関数ポインタを経由せずゼロオーバーヘッドで出力します。
+
+```cpp
+auto my_log = pinstream::make_clog(Serial);
+my_log << "temp=" << 25.5 << " ok=" << true << pinstream::endl;
+
+// 任意のクラスを直接指定する場合
+pinstream::logstream<TwoWire> i2c_log(Wire);
+i2c_log << "MSG" << pinstream::flush;
+```
+
+### 方法B: ポインタを使う方法（型消去版 `erasedlogger` / `pinstream::clog`・`pinstream::cerr`）
+
+実行時に出力先を切り替えたり、グローバルな `pinstream::clog` / `pinstream::cerr` として使えます。
+
+```cpp
+pinstream::set_clog(Serial);    // 参照渡し
+pinstream::set_cerr(&Serial1);  // ポインタ渡し
+
+pinstream::clog << "boot: " << 100 << pinstream::endl;
+pinstream::cerr << "error code=" << -1 << pinstream::endl;
+```
+
+---
+
+## 6. 状態管理
+
+各ピンおよび `clog`/`cerr` は2ビットの状態フラグ（`good`, `eof`, `fail`, `bad`）を持ちます。
+
+```cpp
+if (!input::d2) {
+    // good 以外の状態
+}
+if (input::d2) {
+    // good の状態
+}
+if (pinstream::fail >> input::d2) {
+    pinstream::clear(input::d2); // good に戻す
+}
+
+pinstream::clear_all(); // 全ピン・ログの状態を good にリセット
+```
+
+---
+
+## 7. ボード別の注意事項
+
+- **ATmega328P**: `A6`, `A7` はADC専用ピンです。デジタル入出力・PWMに指定するとコンパイルエラーになります。
+- **ATmega32U4**: `A0`〜`A5` はピン番号 18〜23 に対応し、PWMピンは `3, 5, 6, 9, 10, 11, 13` です。
+- **ESP32**: GPIO `6`〜`11`（フラッシュ接続）および `34`〜`39`（入力専用ADC）はPWM・出力対象外です。
+- **RP2040**: GPIO `0`〜`29` がPWM対応、`26`〜`29` (`A0`〜`A3`) がアナログ入力対応です。
+
+---
+
+## 8. 近藤科学 ICS サーボモータ (`kondo::` / `ics::`)
+
+`IcsHardSerialClass` / `IcsSoftSerialClass`（ICS 3.5 / 3.6）に対応しています。
+
+```cpp
+#include <IcsHardSerialClass.h>
+#include "Pinstream.h"
+
+IcsHardSerialClass krs(&Serial1, 2, 115200, 1000);
+
+void setup() {
+    krs.begin();
+    kondo::bind(krs); // グローバルバスへバインド（ポインタ渡しも可）
+    kondo::id0 << pinstream::ics_spd(64) << pinstream::ics_deg(0.0f);
+}
+
+void loop() {
+    kondo::id0 << 9500;                  // 生ポジション指定 (3500..11500)
+    int pos = 0;
+    kondo::id0 >> pos;                  // 現在位置取得 (ICS3.6: getPos / 3.5など非対応時は state::fail、setFree()は呼ばない)
+    kondo::id0 << pinstream::ics_free;  // 脱力
+}
+```
+
+非ポインタ版を使いたい場合は `auto bus = pinstream::make_kondo(krs); bus[0] << 7500;` も利用できます。

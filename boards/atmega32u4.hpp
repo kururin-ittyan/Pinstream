@@ -3,22 +3,22 @@
 #include <utility>
 #include <type_traits>
 
-#define PINSTREAM_board328p_VERSION "1.2.0"
+#define PINSTREAM_BOARD_VERSION "1.4.0"
+#define PINSTREAM_BOARD_MAJOR_VERSION 1
+#define PINSTREAM_BOARD_MINOR_VERSION 4
+#define PINSTREAM_BOARD_PATCH_VERSION 0
+#define PINSTREAM_BOARD_NAME "ATmega32U4"
 
-#define PINSTREAM_board328p_MAJOR_VERSION 1
-#define PINSTREAM_board328p_MINOR_VERSION 2
-#define PINSTREAM_board328p_PATCH_VERSION 0
+#define PINSTREAM_board32u4_VERSION "1.4.0"
+#define PINSTREAM_board32u4_MAJOR_VERSION 1
+#define PINSTREAM_board32u4_MINOR_VERSION 4
+#define PINSTREAM_board32u4_PATCH_VERSION 0
+#define PINSTREAM_board32u4_NAME "ATmega32U4"
 
-#define MAX_PIN_NUM 20
-
-#define TOTAL_PIN_NUM 23
-
-#define PINSTREAM_board328p_NAME "ATmega32U4"
-
-#define STRAGE_SIZE 6
-
-
-#define strage_size 6
+#define MAX_PIN_NUM 23
+#define TOTAL_PIN_NUM 24
+#define STRAGE_SIZE ((TOTAL_PIN_NUM + 5) / 4)
+#define strage_size STRAGE_SIZE
 
 #define pinstream_pins(tagtype)\
 constexpr pinstream::PinStream<0,tagtype>d0;\
@@ -43,7 +43,30 @@ constexpr pinstream::PinStream<A4,tagtype>a4;\
 constexpr pinstream::PinStream<A5,tagtype>a5;\
 constexpr pinstream::PinStream<255,tagtype>any;
 
+#define pinstream_default_pins()\
+constexpr pinstream::defaultmode<0>d0;\
+constexpr pinstream::defaultmode<1>d1;\
+constexpr pinstream::defaultmode<2>d2;\
+constexpr pinstream::defaultmode<3>d3;\
+constexpr pinstream::defaultmode<4>d4;\
+constexpr pinstream::defaultmode<5>d5;\
+constexpr pinstream::defaultmode<6>d6;\
+constexpr pinstream::defaultmode<7>d7;\
+constexpr pinstream::defaultmode<8>d8;\
+constexpr pinstream::defaultmode<9>d9;\
+constexpr pinstream::defaultmode<10>d10;\
+constexpr pinstream::defaultmode<11>d11;\
+constexpr pinstream::defaultmode<12>d12;\
+constexpr pinstream::defaultmode<13>d13;\
+constexpr pinstream::defaultmode<A0>a0;\
+constexpr pinstream::defaultmode<A1>a1;\
+constexpr pinstream::defaultmode<A2>a2;\
+constexpr pinstream::defaultmode<A3>a3;\
+constexpr pinstream::defaultmode<A4>a4;\
+constexpr pinstream::defaultmode<A5>a5;
 
-#define is_pwm(pin) (pin==3||pin==5||pin==6||pin==9||pin==10||pin==11||pin==13)
-#define is_analog(pin) (pin>=A0&&pin<=A5)
+#define is_pwm(pin) ((pin)==3||(pin)==5||(pin)==6||(pin)==9||(pin)==10||(pin)==11||(pin)==13)
+#define is_analog(pin) ((pin)>=A0&&(pin)<=A5)
 #define adc_only(pin) (false)
+
+#define PINSTREAM_PIN_VALID(pin) ((pin)>=0&&(pin)<=23)

@@ -3,22 +3,22 @@
 #include <utility>
 #include <type_traits>
 
-#define PINSTREAM_board328p_VERSION "1.2.0"
+#define PINSTREAM_BOARD_VERSION "1.4.0"
+#define PINSTREAM_BOARD_MAJOR_VERSION 1
+#define PINSTREAM_BOARD_MINOR_VERSION 4
+#define PINSTREAM_BOARD_PATCH_VERSION 0
+#define PINSTREAM_BOARD_NAME "ATmega2560"
 
-#define PINSTREAM_board328p_MAJOR_VERSION 1
-#define PINSTREAM_board328p_MINOR_VERSION 2
-#define PINSTREAM_board328p_PATCH_VERSION 0
+#define PINSTREAM_boardmega_VERSION "1.4.0"
+#define PINSTREAM_boardmega_MAJOR_VERSION 1
+#define PINSTREAM_boardmega_MINOR_VERSION 4
+#define PINSTREAM_boardmega_PATCH_VERSION 0
+#define PINSTREAM_boardmega_NAME "ATmega2560"
 
 #define MAX_PIN_NUM 69
-
 #define TOTAL_PIN_NUM 70
-
-#define PINSTREAM_board328p_NAME "ATmega2560"
-
-#define STRAGE_SIZE 18
-
-
-#define strage_size 18
+#define STRAGE_SIZE ((TOTAL_PIN_NUM + 5) / 4)
+#define strage_size STRAGE_SIZE
 
 #define pinstream_pins(tagtype)\
 constexpr pinstream::PinStream<0,tagtype>d0;\
@@ -93,8 +93,80 @@ constexpr pinstream::PinStream<A14,tagtype>a14;\
 constexpr pinstream::PinStream<A15,tagtype>a15;\
 constexpr pinstream::PinStream<255,tagtype>any;
 
+#define pinstream_default_pins()\
+constexpr pinstream::defaultmode<0>d0;\
+constexpr pinstream::defaultmode<1>d1;\
+constexpr pinstream::defaultmode<2>d2;\
+constexpr pinstream::defaultmode<3>d3;\
+constexpr pinstream::defaultmode<4>d4;\
+constexpr pinstream::defaultmode<5>d5;\
+constexpr pinstream::defaultmode<6>d6;\
+constexpr pinstream::defaultmode<7>d7;\
+constexpr pinstream::defaultmode<8>d8;\
+constexpr pinstream::defaultmode<9>d9;\
+constexpr pinstream::defaultmode<10>d10;\
+constexpr pinstream::defaultmode<11>d11;\
+constexpr pinstream::defaultmode<12>d12;\
+constexpr pinstream::defaultmode<13>d13;\
+constexpr pinstream::defaultmode<14>d14;\
+constexpr pinstream::defaultmode<15>d15;\
+constexpr pinstream::defaultmode<16>d16;\
+constexpr pinstream::defaultmode<17>d17;\
+constexpr pinstream::defaultmode<18>d18;\
+constexpr pinstream::defaultmode<19>d19;\
+constexpr pinstream::defaultmode<20>d20;\
+constexpr pinstream::defaultmode<21>d21;\
+constexpr pinstream::defaultmode<22>d22;\
+constexpr pinstream::defaultmode<23>d23;\
+constexpr pinstream::defaultmode<24>d24;\
+constexpr pinstream::defaultmode<25>d25;\
+constexpr pinstream::defaultmode<26>d26;\
+constexpr pinstream::defaultmode<27>d27;\
+constexpr pinstream::defaultmode<28>d28;\
+constexpr pinstream::defaultmode<29>d29;\
+constexpr pinstream::defaultmode<30>d30;\
+constexpr pinstream::defaultmode<31>d31;\
+constexpr pinstream::defaultmode<32>d32;\
+constexpr pinstream::defaultmode<33>d33;\
+constexpr pinstream::defaultmode<34>d34;\
+constexpr pinstream::defaultmode<35>d35;\
+constexpr pinstream::defaultmode<36>d36;\
+constexpr pinstream::defaultmode<37>d37;\
+constexpr pinstream::defaultmode<38>d38;\
+constexpr pinstream::defaultmode<39>d39;\
+constexpr pinstream::defaultmode<40>d40;\
+constexpr pinstream::defaultmode<41>d41;\
+constexpr pinstream::defaultmode<42>d42;\
+constexpr pinstream::defaultmode<43>d43;\
+constexpr pinstream::defaultmode<44>d44;\
+constexpr pinstream::defaultmode<45>d45;\
+constexpr pinstream::defaultmode<46>d46;\
+constexpr pinstream::defaultmode<47>d47;\
+constexpr pinstream::defaultmode<48>d48;\
+constexpr pinstream::defaultmode<49>d49;\
+constexpr pinstream::defaultmode<50>d50;\
+constexpr pinstream::defaultmode<51>d51;\
+constexpr pinstream::defaultmode<52>d52;\
+constexpr pinstream::defaultmode<53>d53;\
+constexpr pinstream::defaultmode<A0>a0;\
+constexpr pinstream::defaultmode<A1>a1;\
+constexpr pinstream::defaultmode<A2>a2;\
+constexpr pinstream::defaultmode<A3>a3;\
+constexpr pinstream::defaultmode<A4>a4;\
+constexpr pinstream::defaultmode<A5>a5;\
+constexpr pinstream::defaultmode<A6>a6;\
+constexpr pinstream::defaultmode<A7>a7;\
+constexpr pinstream::defaultmode<A8>a8;\
+constexpr pinstream::defaultmode<A9>a9;\
+constexpr pinstream::defaultmode<A10>a10;\
+constexpr pinstream::defaultmode<A11>a11;\
+constexpr pinstream::defaultmode<A12>a12;\
+constexpr pinstream::defaultmode<A13>a13;\
+constexpr pinstream::defaultmode<A14>a14;\
+constexpr pinstream::defaultmode<A15>a15;
 
-
-#define is_pwm(pin) (pin>=2&&pin<=13||pin==44||pin==45||pin==46)
-#define is_analog(pin) (pin>=A0&&pin<=A15)
+#define is_pwm(pin) (((pin)>=2&&(pin)<=13)||(pin)==44||(pin)==45||(pin)==46)
+#define is_analog(pin) ((pin)>=A0&&(pin)<=A15)
 #define adc_only(pin) (false)
+
+#define PINSTREAM_PIN_VALID(pin) ((pin)>=0&&(pin)<=69)
