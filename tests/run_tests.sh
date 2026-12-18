@@ -17,19 +17,19 @@ BOARDS=(
 )
 
 for board in "${BOARDS[@]}"; do
-  "$CXX" "${FLAGS[@]}" "$board" -DUsesmode=0 -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT" "$SCRIPT_DIR/test_full_suite.cpp" -o "$OUT_BIN"
+  "$CXX" "${FLAGS[@]}" "$board" -DUsesmode=0 -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" "$SCRIPT_DIR/test_full_suite.cpp" -o "$OUT_BIN"
   "$OUT_BIN"
-  "$CXX" "${FLAGS[@]}" "$board" -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT" "$SCRIPT_DIR/test_map_range.cpp" -o "$OUT_BIN"
+  "$CXX" "${FLAGS[@]}" "$board" -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" "$SCRIPT_DIR/test_map_range.cpp" -o "$OUT_BIN"
   "$OUT_BIN"
 done
 
-"$CXX" "${FLAGS[@]}" -D__AVR_ATmega328P__ -DUsesmode=1 -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT" "$SCRIPT_DIR/test_full_suite.cpp" -o "$OUT_BIN"
+"$CXX" "${FLAGS[@]}" -D__AVR_ATmega328P__ -DUsesmode=1 -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" "$SCRIPT_DIR/test_full_suite.cpp" -o "$OUT_BIN"
 "$OUT_BIN"
 
 check_fail() {
   local label="$1"
   local code="$2"
-  if printf '%s\n' "$code" | "$CXX" -std=c++11 -DARDUINO_ARCH_ESP32 -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT" -x c++ - -o "$OUT_BIN" 2>/dev/null; then
+  if printf '%s\n' "$code" | "$CXX" -std=c++11 -DARDUINO_ARCH_ESP32 -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" -x c++ - -o "$OUT_BIN" 2>/dev/null; then
     echo "ERROR: $label should have failed compile!" >&2
     exit 1
   else

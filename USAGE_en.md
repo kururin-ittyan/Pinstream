@@ -2,7 +2,7 @@
 
 ## 1. Installation
 
-Place `Pinstream.h` along with the `boards/` and `lang/` directories in your sketch or Arduino libraries folder, and include `Pinstream.h`.
+Place the `Pinstream` folder in your Arduino `libraries/` folder (or copy `Pinstream.h`, `boards/`, and `lang/` from `src/`), and include `Pinstream.h`.
 
 ```cpp
 // Optional: select compile-time diagnostic language (default is English: PINSTREAM_LANG_EN)

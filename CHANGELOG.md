@@ -4,14 +4,19 @@ Pinstream の主な変更履歴です。主な仕様変更・更新内容を記�
 
 ## [1.0.0] - 2026-12-18
 
-メジャーバージョン `1.0.0` への更新版。
+メジャーバージョン `1.0.0` への更新版。機能・挙動は `0.65.0-lastwait` と同一。
 
 ### Changed
 - `PINSTREAM_VERSION`、`library.properties`、`README.md`、`README_en.md`、`USAGE.md`、`USAGE_en.md` を `1.0.0` に更新
 - ライセンス表記に `v2.3 またはそれ以降のバージョン（or any later version）` を明記（`LICENSE` / `LICENSE_EN.md` 第15条）
+
+## [0.65.0-lastwait] - 2026-12-18
+
+### Changed
+- `LICENSE` / `LICENSE_EN.md` / `Pinstream.h` / `README.md` / `README_en.md` に `v2.3 or any later version` の文言を追加
 - `1.0.0` 前の最終ホストチェックを実施（全テスト PASS）
 
-## [other] - 2026-12-18
+## [0.65.0] - 2026-12-18
 
 1.0.0 正式リリースに向けた準備バージョン（`-ple` サフィックスを解除）。
 
@@ -30,19 +35,19 @@ Pinstream の主な変更履歴です。主な仕様変更・更新内容を記�
 - `PINSTREAM_VERSION` を `0.64.464-ple` から `0.65.0` に更新
 - `README.md`、`USAGE.md` のバージョン表記を `0.65.0` に統一
 
-## - 2026-12-17
+## [0.64.464-ple] - 2026-12-17
 
 ### Changed / Fixed
 - `detail::assert_valid_pin<pinnum>()` により6箇所すべての個別ピン操作へ `pin_valid` 検査を統一
 - `map_range` の演算を `long double` から符号なし64ビット整数ベースの完全整数演算（飽和処理付き）へ変更
 - ICS 3.5 のドキュメント整合性を修正、`tests/` 回帰テスト一式を追加
 
-## - 2026-12-16
+## [0.64.444-ple] - 2026-12-16
 
 ### Added / Changed
 - 個別ピン操作 `readpin_unchecked()` / `writepin()` に `pin_valid` 検査を追加（`PINSTREAM_ALLOW_INVALID_PIN` で無効化可）
 
-## - 2026-12-16
+## [0.64.439-ple] - 2026-12-16
 
 ### Fixed
 - 全5ボード定義（`1.4.0`）に `PINSTREAM_PIN_VALID(pin)` を追加（ESP32 フラッシュ接続 GPIO `6..11` および欠番ピンを除外）
@@ -50,26 +55,26 @@ Pinstream の主な変更履歴です。主な仕様変更・更新内容を記�
 - `pulse::pullup` で `INPUT_PULLUP` を設定するよう修正、`erasedlogger::operator!` のバインド判定を修正
 - `Usesmode` の値検証（`0` または `1`）と C++11 厳密準拠リテラルへ統一
 
-## - 2026-12-16
+## [0.64.379-ple] - 2026-12-16
 
 ### Added
 - `pinstream::shortcuts` および `#define PINSTREAM_SHORT_NAMES`（オプトイン短縮名）
 - `toggle` / `pulse::` / `tie` / パイプ短縮エイリアス / `kondo::` マニピュレータ / 状態確認名前空間
 
-## - 2026-12-16
+## [0.64.0-ple] - 2026-12-16
 
 ### Added
 - `Usesmode` マクロ（`0`: `pinMode()` あり、`1`: 省略）
 - `pin >> pin` 直接転送、`threshold` / `is_odd` / `is_even` パイプ
 - `getstate_const<id>()` / `setstate_const<id>()` による重複状態参照削減
 
-## - 2026-12-16
+## [0.63.0-ple] - 2026-12-16
 
 ### Added
 - 近藤科学 ICS サーボ対応（`kondo::` / `ics::`、内部 `#include` ゼロ、未使用時0バイト）
 - `out_cache` ビットセット、`pipe_op >> pipe_op` 合成、`lang/lang.hpp` v1.1.0
 
-## - 2026-12-16
+## [0.62.0] - 2026-12-16
 
 ### Added / Fixed
 - `logstream` / `erasedlogger` 完成、`pin::` デフォルトモード、`lang/lang.hpp` v1.0.0 有効化
