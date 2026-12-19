@@ -2,8 +2,8 @@
 
 Pinstreamは、Arduino向けに開発した `iostream` ライクな感覚でピン入出力やログ出力を行えるC++11ヘッダオンリーライブラリです。
 
-- **現行バージョン**: `1.0.0`（ボード定義: `1.4.0` / 言語定義: `1.1.0`）
-- **対応ボード**: ATmega328P (Uno/Nano)、ATmega32U4 (Leonardo/Micro)、ATmega2560 (Mega)、ESP32、RP2040 (Raspberry Pi Pico)
+- **現行バージョン**: `1.0.500`（ボード定義: `1.4.0` / 言語定義: `1.1.0`）
+- **対応ボード**: ATmega328P (Uno/Nano)、ATmega32U4 (Leonardo/Micro)、ATmega2560 (Mega)、ESP32、RP2040 (Raspberry Pi Pico)、Arduino Nano R4 (Renesas RA4M1)
 - **ライセンス**: [Pinstream Low Copyright Custom License v2.3 またはそれ以降のバージョン（or any later version）](LICENSE)（[English Reference](LICENSE_EN.md)）
 - **English**: [README_en.md](README_en.md) / [USAGE_en.md](USAGE_en.md)
 
@@ -42,10 +42,10 @@ void loop() {
 }
 ```
 
-## 検証状況（1.0.0）
+## 検証状況（1.0.500）
 
-- **ホスト環境単体テスト（PASS）**: `tests/run_tests.sh` により、全5ボード定義・`-std=c++11 -pedantic-errors -Wall -Wextra -Werror`・`Usesmode=0/1`・`map_range`・ESP32不正ピン拒否・ICS 3.5/3.6 モック動作を確認済みです。
-- **未実施（実機・Arduino Core）**: AVR / ESP32 / RP2040 の実機ビルド・配線テスト、および近藤科学 KRS サーボの実機通信テストは未実施です。
+- **ホスト環境単体テスト（PASS）**: `tests/run_tests.sh` により、全6ボード定義・`-std=c++11 -pedantic-errors -Wall -Wextra -Werror`・`Usesmode=0/1`・`map_range`・ESP32不正ピン拒否・ICS 3.5/3.6 モック動作を確認済みです。
+- **未実施（実機・Arduino Core）**: AVR / ESP32 / RP2040 / Renesas RA4M1 (Nano R4) の実機ビルド・配線テスト、および近藤科学 KRS サーボの実機通信テストは未実施です。
 
 ## ドキュメント・資料
 

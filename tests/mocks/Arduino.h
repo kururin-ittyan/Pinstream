@@ -9,7 +9,7 @@
 #define OUTPUT 0x1
 #define INPUT_PULLUP 0x2
 
-#if defined(__AVR_ATmega328P__)
+#if defined(__AVR_ATmega328P__) || defined(ARDUINO_NANO_R4)
     #define A0 14
     #define A1 15
     #define A2 16

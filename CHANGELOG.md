@@ -2,6 +2,15 @@
 
 Pinstream の主な変更履歴です。主な仕様変更・更新内容を記載しています。
 
+## [1.0.500] - 2026-12-19
+
+### Added
+- **Arduino Nano R4 (Renesas RA4M1 / `ARDUINO_NANO_R4`)** に対応（`src/boards/nano_r4.hpp` を追加）
+  - `D0`〜`D13`・`A0`〜`A7` の全22ピンをデジタル I/O 対応として定義（`adc_only=false`）、PWM は `3, 5, 6, 9, 10, 11`、`is_analog` は `A0..A7`
+  - `src/Pinstream.h` で `ARDUINO_NANO_R4` を判定して読み込み（Nano R4 は `ARDUINO_UNOR4_MINIMA` も同時定義されるため優先判定）
+- `library.properties` の `architectures` に `renesas_uno` を追加
+- `tests/run_tests.sh` のテスト対象に `ARDUINO_NANO_R4` を追加（全6ボード検証）
+
 ## [1.0.0] - 2026-12-18
 
 メジャーバージョン `1.0.0` への更新版。機能・挙動は `0.65.0-lastwait` と同一。
