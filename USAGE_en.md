@@ -1,4 +1,4 @@
-# Pinstream Usage Guide (v1.0.0)
+# Pinstream Usage Guide (v1.0.500)
 
 ## 1. Installation
 
@@ -173,6 +173,7 @@ pinstream::clear_all(); // Reset all pin and logger states to good
 - **ATmega32U4**: `A0`–`A5` map to pins 18–23; PWM pins are `3, 5, 6, 9, 10, 11, 13`.
 - **ESP32**: Flash-connected GPIOs `6`–`11` and input-only ADC pins `34`–`39` are excluded from PWM/output.
 - **RP2040**: GPIOs `0`–`29` support PWM; `26`–`29` (`A0`–`A3`) support analog input.
+- **Arduino Nano R4**: All 22 exposed pins (`D0`–`D13` and `A0`–`A7`) support digital I/O; PWM is supported on `3, 5, 6, 9, 10, 11`; `A0`–`A7` support analog input (`A0` also includes a 12-bit DAC).
 
 ---
 

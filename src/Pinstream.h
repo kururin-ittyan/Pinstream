@@ -26,6 +26,8 @@
     #include "boards/esp32.hpp"
 #elif defined(ARDUINO_ARCH_RP2040)||defined(RP2040)
     #include "boards/rp2040.hpp"
+#elif defined(ARDUINO_NANO_R4)
+    #include "boards/nano_r4.hpp"
 #else
     #error "Unsupported board. Please define the appropriate board header file."
 #endif
@@ -41,10 +43,10 @@
     #error "Pinstream: Usesmode must be 0 or 1"
 #endif
 
-#define PINSTREAM_VERSION "1.0.0"
+#define PINSTREAM_VERSION "1.0.500"
 #define PINSTREAM_MAJOR_VERSION 1
 #define PINSTREAM_MINOR_VERSION 0
-#define PINSTREAM_PATCH_VERSION 0
+#define PINSTREAM_PATCH_VERSION 500
 
 class Servo;
 
