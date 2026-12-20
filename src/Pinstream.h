@@ -26,14 +26,37 @@
     #include "boards/atmega_mega.hpp"
 #elif defined(__AVR_ATmega32U4__)
     #include "boards/atmega32u4.hpp"
+#elif defined(ARDUINO_AVR_NANO_EVERY) || defined(__AVR_ATmega4809__)
+    #include "boards/atmega4809.hpp"
+#elif defined(ARDUINO_M5STACK_Core2) || defined(ARDUINO_M5STACK_CORE2)
+    #include "boards/m5stack_core2.hpp"
+#elif defined(ARDUINO_M5STACK_CORE) || defined(ARDUINO_M5Stack_Core_ESP32) || defined(ARDUINO_M5STACK_FIRE)
+    #include "boards/m5stack.hpp"
 #elif defined(ARDUINO_ARCH_ESP32)||defined(ESP32)
     #include "boards/esp32.hpp"
+#elif defined(ARDUINO_RASPBERRY_PI_PICO_2W) || defined(ARDUINO_RASPBERRY_PI_PICO_2) || defined(PICO_RP2350)
+    #include "boards/rp2350.hpp"
 #elif defined(ARDUINO_ARCH_RP2040)||defined(RP2040)
     #include "boards/rp2040.hpp"
 #elif defined(ARDUINO_NANO_R4)
     #include "boards/nano_r4.hpp"
+#elif defined(ARDUINO_UNOR4_MINIMA) || defined(ARDUINO_UNOR4_WIFI)
+    #include "boards/uno_r4.hpp"
 #else
     #error "Unsupported board. Please define the appropriate board header file."
+#endif
+
+// M5Stack / Core2 internal pins (LCD, SD, internal I2C, ...): blocked by
+// PINSTREAM_PIN_VALID unless PINSTREAM_ALLOW_M5_INTERNAL is defined.
+// When allowed, Pinstream still never calls pinMode() on them, so the
+// initialization done by M5.begin() is not disturbed; only the pinMode
+// cache records the requested mode (see ensure_pin_mode below).
+#if defined(PINSTREAM_ALLOW_M5_INTERNAL) && defined(PINSTREAM_M5_INTERNAL_PIN)
+    #define PINSTREAM_INTERNAL_PIN(pin) PINSTREAM_M5_INTERNAL_PIN(pin)
+#elif defined(PINSTREAM_ALLOW_M5_INTERNAL) && defined(PINSTREAM_M5_CORE2_INTERNAL_PIN)
+    #define PINSTREAM_INTERNAL_PIN(pin) PINSTREAM_M5_CORE2_INTERNAL_PIN(pin)
+#else
+    #define PINSTREAM_INTERNAL_PIN(pin) (false)
 #endif
 
 #ifndef Usesmode
@@ -47,12 +70,15 @@
     #error "Pinstream: Usesmode must be 0 or 1"
 #endif
 
-#define PINSTREAM_VERSION "1.0.705"
+#define PINSTREAM_VERSION "1.1.1"
 #define PINSTREAM_MAJOR_VERSION 1
-#define PINSTREAM_MINOR_VERSION 0
-#define PINSTREAM_PATCH_VERSION 705
+#define PINSTREAM_MINOR_VERSION 1
+#define PINSTREAM_PATCH_VERSION 1
 
 class Servo;
+class ServoEasing;
+class ServoEaser;
+class VarSpeedServo;
 
 namespace pinstream{
     template <uint8_t pinnum>
@@ -73,6 +99,25 @@ namespace pinstream{
         template <typename Result>
         static bool succeeded(const Result& result){
             return result!=0xFF;
+        }
+    };
+
+    // ServoEasing::attach returns a servo index (0 is valid),
+    // or INVALID_SERVO (255) on failure.
+    template <>
+    struct servo_attach_result<::ServoEasing>{
+        template <typename Result>
+        static bool succeeded(const Result& result){
+            return result!=0xFF;
+        }
+    };
+
+    // VarSpeedServo::attach returns a channel number, or 0 on failure.
+    template <>
+    struct servo_attach_result<::VarSpeedServo>{
+        template <typename Result>
+        static bool succeeded(const Result& result){
+            return result!=0;
         }
     };
 }
@@ -189,6 +234,16 @@ namespace pinstream{
 
         inline void ensure_pin_mode(uint8_t pin, pin_mode_state mode, uint8_t arduino_mode){
 #if Usesmode == 0
+            if(PINSTREAM_INTERNAL_PIN(pin)){
+                // Allowed M5 internal pin: never call pinMode() (would
+                // disturb M5.begin() setup); record the mode in the
+                // cache only, so mode switching stays consistent.
+#if !defined(PINSTREAM_NO_PINMODE_CACHE)
+                set_pin_mode(pin, mode);
+#endif
+                (void)arduino_mode;
+                return;
+            }
 #if defined(PINSTREAM_NO_PINMODE_CACHE)
             (void)mode;
             pinMode(pin, arduino_mode);
@@ -217,7 +272,9 @@ namespace pinstream{
         inline void ensure_pwm_mode(){
 #if Usesmode == 0
 #if defined(PINSTREAM_NO_PINMODE_CACHE)
-            pinMode(pinnum, OUTPUT);
+            if(!PINSTREAM_INTERNAL_PIN(pinnum)){
+                pinMode(pinnum, OUTPUT);
+            }
 #else
             if(get_pin_mode(pinnum) != pin_mode_state::pwm){
                 set_pin_mode(pinnum, pin_mode_state::pwm);
@@ -376,6 +433,82 @@ namespace pinstream{
             static constexpr bool value = true;
         };
 
+        // ---- Multi-servo backend selection ----
+        // The servo library headers are never included here; the classes
+        // are only forward-declared at the top of this file. Which backend
+        // is present is detected with is_complete_type, evaluated only
+        // when a servo:: operation is instantiated (i.e. after all of the
+        // sketch's #includes), so include order does not matter and an
+        // unused backend generates no code. Do not instantiate
+        // servo_backend_selection anywhere else: evaluating it before the
+        // servo header is included would memoize a false result.
+        template <typename T, typename = void>
+        struct is_complete_type : bool_constant<false>{};
+        template <typename T>
+        struct is_complete_type<T, typename make_void<decltype(sizeof(T))>::type>
+            : bool_constant<true>{};
+
+        template <typename T>
+        struct dependent_false : bool_constant<false>{};
+
+        // Dependent wrapper: naming is_complete_type<Concrete> directly
+        // inside a template definition can memoize the incomplete result
+        // before the servo header is included (observed with GCC).
+        // Routing through a Dummy-dependent type defers instantiation
+        // until the enclosing template is actually used.
+        template <typename T, typename Dummy>
+        struct is_complete_for : is_complete_type<T>{};
+
+        // backend ids: 0 none, 1 Servo, 2 VarSpeedServo,
+        //              3 ServoEasing, 4 ServoEaser, 5 multiple
+        template <int Id>
+        struct servo_backend_tag{};
+
+#ifdef PINSTREAM_USE_SERVO_STD
+        static constexpr int servo_explicit_std = 1;
+#else
+        static constexpr int servo_explicit_std = 0;
+#endif
+#ifdef PINSTREAM_USE_SERVO_VAR_SPEED
+        static constexpr int servo_explicit_var_speed = 1;
+#else
+        static constexpr int servo_explicit_var_speed = 0;
+#endif
+#ifdef PINSTREAM_USE_SERVO_EASING
+        static constexpr int servo_explicit_easing = 1;
+#else
+        static constexpr int servo_explicit_easing = 0;
+#endif
+#ifdef PINSTREAM_USE_SERVO_EASER
+        static constexpr int servo_explicit_easer = 1;
+#else
+        static constexpr int servo_explicit_easer = 0;
+#endif
+
+        template <typename Dummy>
+        struct servo_backend_selection{
+        private:
+            static constexpr int explicit_count =
+                servo_explicit_std + servo_explicit_var_speed +
+                servo_explicit_easing + servo_explicit_easer;
+            static constexpr int nonservo_count =
+                (is_complete_for<::VarSpeedServo, Dummy>::value ? 1 : 0) +
+                (is_complete_for<::ServoEasing, Dummy>::value ? 1 : 0) +
+                (is_complete_for<::ServoEaser, Dummy>::value ? 1 : 0);
+        public:
+            static constexpr int id =
+                explicit_count > 1 ? 5 :
+                servo_explicit_std ? 1 :
+                servo_explicit_var_speed ? 2 :
+                servo_explicit_easing ? 3 :
+                servo_explicit_easer ? 4 :
+                nonservo_count >= 2 ? 5 :
+                is_complete_for<::VarSpeedServo, Dummy>::value ? 2 :
+                is_complete_for<::ServoEasing, Dummy>::value ? 3 :
+                is_complete_for<::ServoEaser, Dummy>::value ? 4 :
+                is_complete_for<::Servo, Dummy>::value ? 1 : 0;
+        };
+
         template <uint8_t pinnum, typename servotype>
         struct servo_holder{
             static servotype servo;
@@ -393,9 +526,29 @@ namespace pinstream{
             return pinstream::servo_attach_result<servotype>::succeeded(servo.attach(pinnum));
         }
 
-        template <uint8_t pinnum, typename servotype, typename T>
-        typename enable_if<is_servo_compatible<servotype, T>::value,void>::type
-        servo_imple(T angle){
+        // Boards that define PINSTREAM_BOARD_NO_VARSPEEDSERVO (M5Stack,
+        // M5Stack Core2, UNO R4: VarSpeedServo is AVR-only) reject the
+        // VarSpeedServo backend at compile time.
+        // Dummy-dependent so the static_assert fires only when a
+        // VarSpeedServo operation is actually instantiated, not merely
+        // because the board header defines the macro.
+        template <typename servotype, typename Dummy>
+        struct servo_board_supported{
+            static void check(){}
+        };
+        template <typename Dummy>
+        struct servo_board_supported<::VarSpeedServo, Dummy>{
+            static void check(){
+#ifdef PINSTREAM_BOARD_NO_VARSPEEDSERVO
+                static_assert(dependent_false<Dummy>::value,
+                              PINSTREAM_MSG_SERVO_VARSPEED_UNSUPPORTED_BOARD);
+#endif
+            }
+        };
+
+        template <uint8_t pinnum, typename servotype>
+        bool ensure_servo_attached(){
+            servo_board_supported<servotype, servo_backend_tag<pinnum>>::check();
             static_assert(is_default_constructible<servotype>::value,
                 PINSTREAM_MSG_SERVO_DEFAULT_CONSTRUCTIBLE);
             auto& servo = servo_holder<pinnum,servotype>::servo;
@@ -404,17 +557,117 @@ namespace pinstream{
                 forget_pin_mode(pinnum);
                 if (!attach_servo<pinnum>(servo)){
                     setstate(pinnum,state::fail);
-                    return;
+                    return false;
                 }
                 attached = true;
             }
-            servo.write(angle);
+            return true;
+        }
+
+        template <uint8_t pinnum, typename servotype, typename T>
+        typename enable_if<is_servo_compatible<servotype, T>::value,void>::type
+        servo_imple(T angle){
+            if (ensure_servo_attached<pinnum,servotype>()){
+                servo_holder<pinnum,servotype>::servo.write(angle);
+            }
         }
 
         template <uint8_t pinnum, typename servotype, typename T>
         typename enable_if<!is_servo_compatible<servotype, T>::value,void>::type
         servo_imple(T){
             static_assert(is_servo_compatible<servotype, T>::value, PINSTREAM_MSG_SERVO_INCOMPLETE);
+        }
+
+        // ServoEaser adapter: wraps a ::Servo, bound on first use.
+        // Basic write goes straight to the underlying Servo (immediate,
+        // like the other backends); eased moves use servo_ease_to_duration
+        // plus servo::dX.update() from loop().
+        template <uint8_t pinnum>
+        struct servo_easer_holder{
+            static ::Servo servo;
+            static ::ServoEaser easer;
+            static bool attached;
+        };
+        template <uint8_t pinnum>
+        ::Servo servo_easer_holder<pinnum>::servo;
+        template <uint8_t pinnum>
+        ::ServoEaser servo_easer_holder<pinnum>::easer;
+        template <uint8_t pinnum>
+        bool servo_easer_holder<pinnum>::attached = false;
+
+        template <uint8_t pinnum>
+        bool ensure_servo_easer_attached(){
+            static_assert(is_complete_for<::Servo, servo_backend_tag<pinnum>>::value &&
+                          is_complete_for<::ServoEaser, servo_backend_tag<pinnum>>::value,
+                          PINSTREAM_MSG_SERVO_INCOMPLETE);
+            bool& attached = servo_easer_holder<pinnum>::attached;
+            if (!attached){
+                forget_pin_mode(pinnum);
+                if (servo_easer_holder<pinnum>::servo.attach(pinnum) == 0xFF){
+                    setstate(pinnum,state::fail);
+                    return false;
+                }
+                servo_easer_holder<pinnum>::easer.begin(
+                    servo_easer_holder<pinnum>::servo, 20);
+                attached = true;
+            }
+            return true;
+        }
+
+        template <uint8_t pinnum, typename T>
+        void servo_write_backend(T angle, servo_backend_tag<1>){
+            servo_imple<pinnum, typename pinstream::servo_type_for_pin<pinnum>::type>(angle);
+        }
+        template <uint8_t pinnum, typename T>
+        void servo_write_backend(T angle, servo_backend_tag<2>){
+            servo_imple<pinnum, ::VarSpeedServo>(angle);
+        }
+        template <uint8_t pinnum, typename T>
+        void servo_write_backend(T angle, servo_backend_tag<3>){
+            servo_imple<pinnum, ::ServoEasing>(angle);
+        }
+        template <uint8_t pinnum, typename T>
+        void servo_write_backend(T angle, servo_backend_tag<4>){
+            if (ensure_servo_easer_attached<pinnum>()){
+                servo_easer_holder<pinnum>::servo.write(angle);
+            }
+        }
+        template <uint8_t pinnum, typename T>
+        void servo_write_backend(T, servo_backend_tag<0>){
+            static_assert(dependent_false<T>::value, PINSTREAM_MSG_SERVO_NO_BACKEND);
+        }
+        template <uint8_t pinnum, typename T>
+        void servo_write_backend(T, servo_backend_tag<5>){
+            static_assert(dependent_false<T>::value, PINSTREAM_MSG_SERVO_MULTIPLE_BACKENDS);
+        }
+
+        template <uint8_t pinnum, typename T>
+        void servo_write(T angle){
+            servo_write_backend<pinnum>(angle,
+                servo_backend_tag<servo_backend_selection<servo_backend_tag<pinnum>>::id>{});
+        }
+
+        // servo::dX.update() dispatch (ServoEaser only)
+        template <uint8_t pinnum>
+        void servo_update_backend(servo_backend_tag<4>){
+            if (ensure_servo_easer_attached<pinnum>()){
+                servo_easer_holder<pinnum>::easer.update();
+            }
+        }
+        template <uint8_t pinnum, int Id>
+        void servo_update_backend(servo_backend_tag<Id>){
+            static_assert(dependent_false<servo_backend_tag<Id>>::value,
+                          PINSTREAM_MSG_SERVO_EXT_UNSUPPORTED);
+        }
+        template <uint8_t pinnum>
+        void servo_update(servotag){
+            servo_update_backend<pinnum>(
+                servo_backend_tag<servo_backend_selection<servo_backend_tag<pinnum>>::id>{});
+        }
+        template <uint8_t pinnum, typename modetag>
+        void servo_update(modetag){
+            static_assert(dependent_false<modetag>::value,
+                          PINSTREAM_MSG_SERVO_EXT_UNSUPPORTED);
         }
 
         template <typename Dummy>
@@ -433,10 +686,10 @@ namespace pinstream{
             else out_cache::data[pin >> 3] &= static_cast<uint8_t>(~(1u << (pin & 0x07)));
         }
 
-        template <uint8_t pinnum,bool in_analog,typename T,typename servotype = typename pinstream::servo_type_for_pin<pinnum>::type>
+        template <uint8_t pinnum,bool in_analog,typename T>
         void writedispatch(servotag,bool_constant<in_analog>,T angle){
             static_assert(!adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_OUTPUT);
-            servo_imple<pinnum, servotype>(angle);
+            servo_write<pinnum>(angle);
         }
 
         template <uint8_t pinnum,typename T>
@@ -745,10 +998,225 @@ namespace pinstream{
         explicit operator bool() const{
             return detail::getstate(pinnum)==state::good;
         }
+        // ServoEaser backend only: drive the easing from loop().
+        void update() const{
+            detail::servo_update<pinnum>(modetag{});
+        }
     };
 
     template <typename modetag>
     struct PinStream<255,modetag>{};
+
+    // ---- Servo backend extension helpers ----
+    // Each helper works only with the backend noted; using it with any
+    // other backend is a static_assert. Backend selection is evaluated
+    // here, at the call site, like servo:: writes.
+    namespace detail{
+        template <uint8_t pinnum, int Id>
+        void servo_ext_unsupported(servo_backend_tag<Id>){
+            static_assert(dependent_false<servo_backend_tag<Id>>::value,
+                          PINSTREAM_MSG_SERVO_EXT_UNSUPPORTED);
+        }
+
+        // VarSpeedServo: write(angle, speed, wait)
+        template <uint8_t pinnum>
+        void servo_write_speed_backend(int angle, uint8_t speed, bool wait,
+                                       servo_backend_tag<2>){
+            if (ensure_servo_attached<pinnum, ::VarSpeedServo>()){
+                servo_holder<pinnum, ::VarSpeedServo>::servo.write(angle, speed, wait);
+            }
+        }
+        template <uint8_t pinnum, int Id>
+        void servo_write_speed_backend(int, uint8_t, bool, servo_backend_tag<Id>){
+            servo_ext_unsupported<pinnum>(servo_backend_tag<Id>{});
+        }
+
+        // VarSpeedServo / ServoEasing: stop()
+        template <uint8_t pinnum>
+        void servo_stop_backend(servo_backend_tag<2>){
+            if (ensure_servo_attached<pinnum, ::VarSpeedServo>()){
+                servo_holder<pinnum, ::VarSpeedServo>::servo.stop();
+            }
+        }
+        template <uint8_t pinnum>
+        void servo_stop_backend(servo_backend_tag<3>){
+            if (ensure_servo_attached<pinnum, ::ServoEasing>()){
+                servo_holder<pinnum, ::ServoEasing>::servo.stop();
+            }
+        }
+        template <uint8_t pinnum, int Id>
+        void servo_stop_backend(servo_backend_tag<Id>){
+            servo_ext_unsupported<pinnum>(servo_backend_tag<Id>{});
+        }
+
+        // ServoEasing: setSpeed / setEasingType / easeTo / startEaseTo
+        template <uint8_t pinnum>
+        void servo_set_speed_backend(int degrees_per_second, servo_backend_tag<3>){
+            if (ensure_servo_attached<pinnum, ::ServoEasing>()){
+                servo_holder<pinnum, ::ServoEasing>::servo.setSpeed(
+                    static_cast<uint_fast16_t>(degrees_per_second));
+            }
+        }
+        template <uint8_t pinnum, int Id>
+        void servo_set_speed_backend(int, servo_backend_tag<Id>){
+            servo_ext_unsupported<pinnum>(servo_backend_tag<Id>{});
+        }
+
+        template <uint8_t pinnum>
+        void servo_set_easing_type_backend(int easing_type, servo_backend_tag<3>){
+            if (ensure_servo_attached<pinnum, ::ServoEasing>()){
+                servo_holder<pinnum, ::ServoEasing>::servo.setEasingType(
+                    static_cast<uint_fast8_t>(easing_type));
+            }
+        }
+        template <uint8_t pinnum, int Id>
+        void servo_set_easing_type_backend(int, servo_backend_tag<Id>){
+            servo_ext_unsupported<pinnum>(servo_backend_tag<Id>{});
+        }
+
+        template <uint8_t pinnum>
+        void servo_ease_to_backend(int angle, int speed, bool use_speed,
+                                   servo_backend_tag<3>){
+            if (ensure_servo_attached<pinnum, ::ServoEasing>()){
+                if (use_speed){
+                    servo_holder<pinnum, ::ServoEasing>::servo.easeTo(
+                        angle, static_cast<uint_fast16_t>(speed));
+                }else{
+                    servo_holder<pinnum, ::ServoEasing>::servo.easeTo(angle);
+                }
+            }
+        }
+        template <uint8_t pinnum, int Id>
+        void servo_ease_to_backend(int, int, bool, servo_backend_tag<Id>){
+            servo_ext_unsupported<pinnum>(servo_backend_tag<Id>{});
+        }
+
+        template <uint8_t pinnum>
+        void servo_start_ease_to_backend(int angle, int speed, bool use_speed,
+                                         servo_backend_tag<3>){
+            if (ensure_servo_attached<pinnum, ::ServoEasing>()){
+                if (use_speed){
+                    servo_holder<pinnum, ::ServoEasing>::servo.startEaseTo(
+                        angle, static_cast<uint_fast16_t>(speed));
+                }else{
+                    servo_holder<pinnum, ::ServoEasing>::servo.startEaseTo(angle);
+                }
+            }
+        }
+        template <uint8_t pinnum, int Id>
+        void servo_start_ease_to_backend(int, int, bool, servo_backend_tag<Id>){
+            servo_ext_unsupported<pinnum>(servo_backend_tag<Id>{});
+        }
+
+        // Duration-based eased move: ServoEaser easeTo(angle, dur_ms),
+        // ServoEasing easeToD(angle, dur_ms). ServoEaser additionally
+        // needs servo::dX.update() called from loop().
+        template <uint8_t pinnum>
+        void servo_ease_to_duration_backend(int angle, unsigned long dur_ms,
+                                            servo_backend_tag<4>){
+            if (ensure_servo_easer_attached<pinnum>()){
+                servo_easer_holder<pinnum>::easer.easeTo(
+                    angle, static_cast<int>(dur_ms));
+            }
+        }
+        template <uint8_t pinnum>
+        void servo_ease_to_duration_backend(int angle, unsigned long dur_ms,
+                                            servo_backend_tag<3>){
+            if (ensure_servo_attached<pinnum, ::ServoEasing>()){
+                servo_holder<pinnum, ::ServoEasing>::servo.easeToD(
+                    angle, static_cast<uint32_t>(dur_ms));
+            }
+        }
+        template <uint8_t pinnum, int Id>
+        void servo_ease_to_duration_backend(int, unsigned long,
+                                            servo_backend_tag<Id>){
+            servo_ext_unsupported<pinnum>(servo_backend_tag<Id>{});
+        }
+
+        // VarSpeedServo / ServoEasing: isMoving() (no attach side effect)
+        template <uint8_t pinnum>
+        bool servo_is_moving_backend(servo_backend_tag<2>){
+            servo_board_supported<::VarSpeedServo, servo_backend_tag<pinnum>>::check();
+            return servo_holder<pinnum, ::VarSpeedServo>::attached &&
+                   servo_holder<pinnum, ::VarSpeedServo>::servo.isMoving();
+        }
+        template <uint8_t pinnum>
+        bool servo_is_moving_backend(servo_backend_tag<3>){
+            return servo_holder<pinnum, ::ServoEasing>::attached &&
+                   servo_holder<pinnum, ::ServoEasing>::servo.isMoving();
+        }
+        template <uint8_t pinnum, int Id>
+        bool servo_is_moving_backend(servo_backend_tag<Id>){
+            servo_ext_unsupported<pinnum>(servo_backend_tag<Id>{});
+            return false;
+        }
+    } // namespace detail
+
+    template <uint8_t pinnum>
+    void servo_write_speed(PinStream<pinnum,detail::servotag>, int angle,
+                           uint8_t speed, bool wait = false){
+        detail::servo_write_speed_backend<pinnum>(angle, speed, wait,
+            detail::servo_backend_tag<detail::servo_backend_selection<detail::servo_backend_tag<pinnum>>::id>{});
+    }
+
+    template <uint8_t pinnum>
+    void servo_stop(PinStream<pinnum,detail::servotag>){
+        detail::servo_stop_backend<pinnum>(
+            detail::servo_backend_tag<detail::servo_backend_selection<detail::servo_backend_tag<pinnum>>::id>{});
+    }
+
+    template <uint8_t pinnum>
+    void servo_set_speed(PinStream<pinnum,detail::servotag>,
+                         int degrees_per_second){
+        detail::servo_set_speed_backend<pinnum>(degrees_per_second,
+            detail::servo_backend_tag<detail::servo_backend_selection<detail::servo_backend_tag<pinnum>>::id>{});
+    }
+
+    template <uint8_t pinnum>
+    void servo_set_easing_type(PinStream<pinnum,detail::servotag>,
+                               int easing_type){
+        detail::servo_set_easing_type_backend<pinnum>(easing_type,
+            detail::servo_backend_tag<detail::servo_backend_selection<detail::servo_backend_tag<pinnum>>::id>{});
+    }
+
+    template <uint8_t pinnum>
+    void servo_ease_to(PinStream<pinnum,detail::servotag>, int angle){
+        detail::servo_ease_to_backend<pinnum>(angle, 0, false,
+            detail::servo_backend_tag<detail::servo_backend_selection<detail::servo_backend_tag<pinnum>>::id>{});
+    }
+
+    template <uint8_t pinnum>
+    void servo_ease_to(PinStream<pinnum,detail::servotag>, int angle, int speed){
+        detail::servo_ease_to_backend<pinnum>(angle, speed, true,
+            detail::servo_backend_tag<detail::servo_backend_selection<detail::servo_backend_tag<pinnum>>::id>{});
+    }
+
+    template <uint8_t pinnum>
+    void servo_start_ease_to(PinStream<pinnum,detail::servotag>, int angle){
+        detail::servo_start_ease_to_backend<pinnum>(angle, 0, false,
+            detail::servo_backend_tag<detail::servo_backend_selection<detail::servo_backend_tag<pinnum>>::id>{});
+    }
+
+    template <uint8_t pinnum>
+    void servo_start_ease_to(PinStream<pinnum,detail::servotag>, int angle,
+                             int speed){
+        detail::servo_start_ease_to_backend<pinnum>(angle, speed, true,
+            detail::servo_backend_tag<detail::servo_backend_selection<detail::servo_backend_tag<pinnum>>::id>{});
+    }
+
+    template <uint8_t pinnum>
+    void servo_ease_to_duration(PinStream<pinnum,detail::servotag>, int angle,
+                                unsigned long dur_ms){
+        detail::servo_ease_to_duration_backend<pinnum>(angle, dur_ms,
+            detail::servo_backend_tag<detail::servo_backend_selection<detail::servo_backend_tag<pinnum>>::id>{});
+    }
+
+    template <uint8_t pinnum>
+    bool servo_is_moving(PinStream<pinnum,detail::servotag>){
+        return detail::servo_is_moving_backend<pinnum>(
+            detail::servo_backend_tag<detail::servo_backend_selection<detail::servo_backend_tag<pinnum>>::id>{});
+    }
+
 
     template <uint8_t pinnum>
     struct defaultmode{

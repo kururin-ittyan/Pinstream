@@ -1,5 +1,9 @@
 # Pinstream User Reference (v1.0.0)
 
+> **注意**: このリファレンスは旧版（v1.0.0 時点）のものです。最新版の仕様・対応ボード・サーボバックエンドについては [README.md](../README.md) と [USAGE.md](../USAGE.md) を参照してください。
+>
+> **Note**: This reference documents the old v1.0.0 release. For the current specification, supported boards, and servo backends, see [README_en.md](../README_en.md) and [USAGE_en.md](../USAGE_en.md).
+
 Pinstreamは、Arduino互換マイコン向けに設計された C++11 ヘッダオンリーの `iostream` 風 I/O・サーボ・ログ制御ライブラリです。
 
 ## 目次

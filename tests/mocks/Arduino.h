@@ -9,7 +9,7 @@
 #define OUTPUT 0x1
 #define INPUT_PULLUP 0x2
 
-#if defined(__AVR_ATmega328P__) || defined(ARDUINO_NANO_R4)
+#if defined(__AVR_ATmega328P__) || defined(ARDUINO_NANO_R4) || defined(ARDUINO_AVR_NANO_EVERY) || defined(__AVR_ATmega4809__)
     #define A0 14
     #define A1 15
     #define A2 16
@@ -42,6 +42,13 @@
     #define A13 67
     #define A14 68
     #define A15 69
+#elif defined(ARDUINO_UNOR4_MINIMA) || defined(ARDUINO_UNOR4_WIFI)
+    #define A0 14
+    #define A1 15
+    #define A2 16
+    #define A3 17
+    #define A4 18
+    #define A5 19
 #elif defined(ARDUINO_ARCH_RP2040) || defined(RP2040)
     #define A0 26
     #define A1 27

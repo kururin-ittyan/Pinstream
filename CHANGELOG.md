@@ -2,6 +2,47 @@
 
 Pinstream の主な変更履歴です。主な仕様変更・更新内容を記載しています。
 
+## [1.1.1] - 2026-12-21
+
+### Fixed
+- **M5Stack Core / Basic のボード判定を修正**: esp32 コアが実際に定義する
+  `ARDUINO_M5STACK_CORE` が判定に無く、汎用 `esp32.hpp` にフォールバックして
+  内部ピン保護が効かなかった。判定に `ARDUINO_M5STACK_CORE` を追加
+  （既存の `ARDUINO_M5Stack_Core_ESP32` / `ARDUINO_M5STACK_FIRE` も維持）
+- バージョンを `1.1.1` に更新
+
+## [1.1.0] - 2026-12-20
+
+### Added
+- **マルチサーボ対応**: `Servo` / `VarSpeedServo` / `ServoEasing` /
+  `ServoEaser` のどれを include しても同じ `servo::d9 << 90;` 構文で
+  制御可能。include 順序非依存、未使用バックエンドは 0 バイト。
+  非Servoライブラリの複数同時 include はコンパイルエラーで、
+  `PINSTREAM_USE_SERVO_STD` / `_VAR_SPEED` / `_EASING` / `_EASER`
+  による明示選択も可能
+- バックエンド拡張ヘルパー: `servo_write_speed`（VarSpeedServo）、
+  `servo_set_speed` / `servo_set_easing_type` / `servo_ease_to` /
+  `servo_start_ease_to`（ServoEasing）、`servo_ease_to_duration`
+  （ServoEasing / ServoEaser）、`servo_stop` / `servo_is_moving`、
+  `servo::dX.update()`（ServoEaser）
+- ホストテスト `tests/test_servo_backends.cpp` とモック3種を追加
+  （4バックエンド × include順2通り、同時include、明示マクロ、
+  コンパイル失敗ケース）
+- **対応ボード拡張**: Arduino Nano Every（ATmega4809 / `megaavr`）、
+  Raspberry Pi Pico 2 / Pico 2 W（RP2350、2 W の無線占用ピン
+  `23, 24, 25, 29` はデフォルト保護）、M5Stack（Core / Basic / Fire）、
+  M5Stack Core2、Arduino UNO R4 Minima / WiFi を追加。
+  `library.properties` の `architectures` に `megaavr` を追加
+- M5Stack / Core2 の内部ピン（LCD / SD / 内部 I2C 等）はデフォルトで
+  コンパイルエラー。`PINSTREAM_ALLOW_M5_INTERNAL` 定義時のみ使用可で、
+  その場合も Pinstream は内部ピンへ `pinMode()` を発行しない
+  （`M5.begin()` の初期化を壊さない）
+- VarSpeedServo（AVR 専用）を M5Stack / Core2 / UNO R4 で使うと
+  コンパイルエラー（`PINSTREAM_BOARD_NO_VARSPEEDSERVO`）
+- ホストテスト `tests/test_boards.cpp` を追加（新ボード7構成＋
+  M5 内部ピン保護・許可・VarSpeedServo 非対応ボードの拒否ケース）
+- バージョンを `1.1.0` に更新
+
 ## [1.0.705] - 2026-12-20
 
 ### Fixed

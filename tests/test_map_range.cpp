@@ -6,7 +6,7 @@
 #include <limits>
 
 int main() {
-    assert(PINSTREAM_MAJOR_VERSION == 1 && PINSTREAM_MINOR_VERSION == 0 && PINSTREAM_PATCH_VERSION == 705);
+    assert(PINSTREAM_MAJOR_VERSION == 1 && PINSTREAM_MINOR_VERSION == 1 && PINSTREAM_PATCH_VERSION == 1);
 
     // 1. Standard ADC -> PWM
     auto m_adc = pinstream::map_range(0, 1023, 0, 255);
