@@ -46,7 +46,8 @@ void loop() {
 
 - **Host Unit Tests (PASS)**: Verified via `tests/run_tests.sh` across all 13 board configurations (6 existing + 7 new) with `-std=c++11 -pedantic-errors -Wall -Wextra -Werror`, `Usesmode=0/1`, `map_range` integer arithmetic, pinMode cache, ESP32/M5-internal/Pico 2 W wireless pin rejection, VarSpeedServo unsupported-board rejection, multi-servo 4 backends, and ICS 3.5/3.6 mock behavior.
 - **Real-core compile verified**: The new boards (Arduino Nano Every / Raspberry Pi Pico 2 & 2 W / Arduino UNO R4 Minima & WiFi / M5Stack Core, Fire & Core2) compile with their real Arduino cores, with a guard confirming the intended board definition is selected. Existing boards are likewise compile-verified on real cores: Arduino Uno / Mega (AVR), ESP32, Raspberry Pi Pico (RP2040), and Arduino Nano R4.
-- **Real hardware not yet verified**: On-device operation, waveform, and wiring tests on all boards, and physical communication tests with Kondo Kagaku KRS servos, have not yet been performed. Compiling against the real servo libraries (ServoEasing etc.) is also not yet done (verified with mocks).
+- **Real servo library compile verified**: On Uno, all four backends (Servo / VarSpeedServo / ServoEasing / ServoEaser) compile against the real libraries, including basic writes and extension helpers (Servo yields identical size whether included before or after Pinstream). Standard Servo on Nano Every and UNO R4 Minima, and ServoEasing / ServoEaser on UNO R4, also compile; VarSpeedServo on UNO R4 is rejected by static_assert as designed.
+- **Real hardware not yet verified**: On-device operation, waveform, and wiring tests on all boards, and physical communication tests with Kondo Kagaku KRS servos, have not yet been performed. Servo backend compilation on ESP32 / RP2040 / RP2350 / M5Stack family is also not yet done.
 
 ## Documentation & Files
 
