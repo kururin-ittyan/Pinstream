@@ -53,7 +53,7 @@ int main() {
     // Version check
     assert(PINSTREAM_MAJOR_VERSION == 1);
     assert(PINSTREAM_MINOR_VERSION == 0);
-    assert(PINSTREAM_PATCH_VERSION == 500);
+    assert(PINSTREAM_PATCH_VERSION == 705);
 
     // 1. tie() group I/O and array bounds
     doutput::t<4, 5>() << HIGH;
@@ -69,6 +69,7 @@ int main() {
 
     // 2. pulse:: delayed execution, timeout, pullup mode
     mock_pins().mode[2] = OUTPUT;
+    pinstream::forget_pinmode(2); // mode was changed outside Pinstream
     mock_pins().pulse_val[2] = 555UL;
     unsigned long p_pull = pulse::pullup::d2 >> HIGH >> 25000UL;
     assert(p_pull == 555UL);
@@ -76,6 +77,7 @@ int main() {
     assert(mock_pins().mode[2] == INPUT_PULLUP);
 #endif
     mock_pins().mode[3] = OUTPUT;
+    pinstream::forget_pinmode(3); // mode was changed outside Pinstream
     mock_pins().pulse_val[3] = 0UL; // timeout returns 0
     unsigned long p_to = pulse::input::d3 >> LOW >> 1000UL;
     assert(p_to == 0UL);

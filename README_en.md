@@ -2,7 +2,7 @@
 
 Pinstream is a C++11 header-only library for Arduino that provides `iostream`-style operators for pin I/O, servo control, and logging.
 
-- **Current Version**: `1.0.500` (Board definitions: `1.4.0` / Language definitions: `1.1.0`)
+- **Current Version**: `1.0.705` (Board definitions: `1.4.0` / Language definitions: `1.1.0`)
 - **Supported Boards**: ATmega328P (Uno/Nano), ATmega32U4 (Leonardo/Micro), ATmega2560 (Mega), ESP32, RP2040 (Raspberry Pi Pico), Arduino Nano R4 (Renesas RA4M1)
 - **License**: [Pinstream Low Copyright Custom License v2.3 or any later version](LICENSE) ([English reference translation](LICENSE_EN.md); the Japanese version always prevails)
 - **Japanese README**: [README.md](README.md)
@@ -42,9 +42,9 @@ void loop() {
 }
 ```
 
-## Verification Status (1.0.500)
+## Verification Status (1.0.705)
 
-- **Host Unit Tests (PASS)**: Verified via `tests/run_tests.sh` across all 6 board definitions with `-std=c++11 -pedantic-errors -Wall -Wextra -Werror`, `Usesmode=0/1`, `map_range` integer arithmetic, ESP32 invalid-pin rejection, and ICS 3.5/3.6 mock behavior.
+- **Host Unit Tests (PASS)**: Verified via `tests/run_tests.sh` across all 6 board definitions with `-std=c++11 -pedantic-errors -Wall -Wextra -Werror`, `Usesmode=0/1`, `map_range` integer arithmetic, pinMode cache, ESP32 invalid-pin rejection, and ICS 3.5/3.6 mock behavior.
 - **Not Yet Verified (Real Hardware / Arduino Core)**: On-device builds, wiring tests for AVR / ESP32 / RP2040 / Renesas RA4M1 (Nano R4), and physical communication tests with Kondo Kagaku KRS servos have not yet been performed.
 
 ## Documentation & Files

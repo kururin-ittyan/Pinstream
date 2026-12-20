@@ -1,4 +1,4 @@
-# Pinstream 使用方法ガイド (v1.0.500)
+# Pinstream 使用方法ガイド (v1.0.705)
 
 ## 1. 導入方法
 
@@ -29,6 +29,11 @@
 | `pwm::` | `p::` | PWM出力 | PWM対応ピンのみ許可（非対応ピンはコンパイルエラー） |
 | `servo::` | `s::` | サーボ出力 | 初回書き込み時に自動 `attach` し角度を `write` |
 | `pin::` | なし | デフォルトモード | `<<` は通常出力、`>>` は通常入力として動作 |
+
+> **ESP32 での注意**: ESP32 コアが宣言する POSIX の `::read` / `::write` 関数と
+> 衝突するため、ESP32 では短縮エイリアス `read::` / `write::` は使えません
+> （1.0.705〜）。代わりに `in::` / `out::`（または `input::` / `output::`）を
+> 使ってください。他のエイリアスは ESP32 でもそのまま使えます。
 
 ```cpp
 int sensor = 0;
@@ -163,6 +168,29 @@ if (pinstream::fail >> input::d2) {
 }
 
 pinstream::clear_all(); // 全ピン・ログの状態を good にリセット
+```
+
+### 6.1 pinMode キャッシュ（1.0.700〜）
+
+各操作は従来どおり、その操作のモード（`input` / `output` / `pullup` 等）でピンを駆動します。
+1.0.700 からは、Pinstream が最後に設定したモードをピンごとに覚えており、
+同じモードの連続操作では `pinMode()` の再発行を省略します。モードを切り替えるときは
+従来どおり `pinMode()` が発行されるため、操作ごとのモード変更はそのまま使えます。
+
+- PWM / アナログ出力では `pinMode()` を前置せず `analogWrite()` のみを呼びます
+  （`analogWrite()` 自身が出力設定を行います）。PWM の後にデジタル書き込みを行うと
+  `pinMode(OUTPUT)` が発行され、PWM が切り離されます。
+- Pinstream の外で直接 `pinMode()` 等によりピンモードを変更した場合は、
+  `pinstream::forget_pinmode(pin)`（全ピンは引数なし）を呼んでください。
+  次の Pinstream 操作で `pinMode()` が再発行されます。
+- 従来どおり毎回 `pinMode()` を発行したい場合は、include 前に
+  `#define PINSTREAM_NO_PINMODE_CACHE` を定義してください。
+- `Usesmode=1`（`pinMode()` 一切なし）は従来どおり最速経路として維持されます。
+
+```cpp
+pinMode(4, INPUT);              // Pinstream の外で変更
+pinstream::forget_pinmode(4);   // キャッシュを忘れさせる
+doutput::d4 << HIGH;            // pinMode(4, OUTPUT) が再発行される
 ```
 
 ---

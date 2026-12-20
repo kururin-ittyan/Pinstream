@@ -51,6 +51,7 @@
 
 struct MockPinState {
     uint8_t mode[80];
+    int pinmode_calls[80];
     int digital_val[80];
     int analog_val[80];
     unsigned long pulse_val[80];
@@ -62,7 +63,10 @@ inline MockPinState& mock_pins() {
 }
 
 inline void pinMode(uint8_t pin, uint8_t mode) {
-    if (pin < 80) mock_pins().mode[pin] = mode;
+    if (pin < 80) {
+        mock_pins().mode[pin] = mode;
+        ++mock_pins().pinmode_calls[pin];
+    }
 }
 
 inline void digitalWrite(uint8_t pin, uint8_t val) {
@@ -74,7 +78,11 @@ inline int digitalRead(uint8_t pin) {
 }
 
 inline void analogWrite(uint8_t pin, int val) {
-    if (pin < 80) mock_pins().analog_val[pin] = val;
+    // Real cores set the pin to OUTPUT inside analogWrite().
+    if (pin < 80) {
+        mock_pins().mode[pin] = OUTPUT;
+        mock_pins().analog_val[pin] = val;
+    }
 }
 
 inline int analogRead(uint8_t pin) {

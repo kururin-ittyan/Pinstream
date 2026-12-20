@@ -1,7 +1,5 @@
 #pragma once
 #include <Arduino.h>
-#include <utility>
-#include <type_traits>
 
 #define PINSTREAM_BOARD_VERSION "1.4.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1

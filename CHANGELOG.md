@@ -2,6 +2,50 @@
 
 Pinstream の主な変更履歴です。主な仕様変更・更新内容を記載しています。
 
+## [1.0.705] - 2026-12-20
+
+### Fixed
+- **ESP32 でコンパイルできない問題を修正**: 短縮エイリアス
+  `namespace read=input;` / `namespace write=output;` が、ESP32 コアが
+  宣言する POSIX の `::read` / `::write` 関数と衝突していた。
+  ESP32 ではこの2つのエイリアスを無効化した（`#ifndef ESP32`）。
+  ESP32 では代わりに `in::` / `out::`（または `input::` / `output::`）を
+  使うこと。他のエイリアスと他ボードでの `read::` / `write::` は従来どおり
+- バージョンを `1.0.705` に更新
+
+## [1.0.700] - 2026-12-19
+
+最適化リリース。API・意味論は原則維持し、余計な処理を削減。
+
+### Added
+- **pinMode キャッシュ**（デフォルト有効）: Pinstream が最後に設定したモードを
+  ピンごとに記憶し（3bit/ピン）、同じモードの連続操作では `pinMode()` の
+  再発行を省略。モード切り替え時は従来どおり発行するため、操作ごとの
+  モード変更はそのまま使える
+  - PWM / アナログ出力では `pinMode()` を前置せず `analogWrite()` のみを呼ぶ
+    （ESP32 で LEDC の解除・再アタッチが毎回起きる経路を回避）。
+    PWM 後のデジタル書き込みでは `pinMode(OUTPUT)` が発行され PWM が切り離される
+  - Servo attach したピンはキャッシュを忘れ、次回操作で `pinMode()` が再発行される
+  - ライブラリ外でピンモードを変更した場合用に `pinstream::forget_pinmode()`
+    （全ピン版・ピン指定版）を追加
+  - `#define PINSTREAM_NO_PINMODE_CACHE` で従来動作（毎回 `pinMode()`）に戻せる
+  - `Usesmode=1` は従来どおり `pinMode()` 一切なし・キャッシュ更新なし
+- pinMode キャッシュのホストテスト `tests/test_pinmode_cache.cpp` を追加
+  （全6ボード + `Usesmode=1` + `PINSTREAM_NO_PINMODE_CACHE`）
+
+### Fixed
+- **AVR（Uno/Nano 等）でコンパイルできない問題を修正**: Arduino AVR コアには
+  libstdc++ ヘッダが無いため、`<utility>` / `<type_traits>` / `<cstring>` /
+  `<cstdio>` / `<limits>` への依存を除去。必要な traits は `detail` 内の
+  最小実装に置き換え、文字列・書式化・整数限界は C ヘッダ
+  （`<string.h>` / `<stdio.h>` / `<limits.h>`）に寄せた。全ボード共通の単一経路で、
+  `std::numeric_limits::max()` と Arduino の `max` マクロの衝突も解消
+
+### Changed
+- `map_range` に高速パスを追加: 32bit で済む範囲では 64bit 除算を回避し、
+  32bit 同士の積では 64bit 乗除算1回に集約。結果は long 全域で従来と同一
+- バージョンを `1.0.700` に更新
+
 ## [1.0.500] - 2026-12-19
 
 ### Added

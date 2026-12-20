@@ -21,9 +21,15 @@ for board in "${BOARDS[@]}"; do
   "$OUT_BIN"
   "$CXX" "${FLAGS[@]}" "$board" -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" "$SCRIPT_DIR/test_map_range.cpp" -o "$OUT_BIN"
   "$OUT_BIN"
+  "$CXX" "${FLAGS[@]}" "$board" -DUsesmode=0 -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" "$SCRIPT_DIR/test_pinmode_cache.cpp" -o "$OUT_BIN"
+  "$OUT_BIN"
 done
 
 "$CXX" "${FLAGS[@]}" -D__AVR_ATmega328P__ -DUsesmode=1 -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" "$SCRIPT_DIR/test_full_suite.cpp" -o "$OUT_BIN"
+"$OUT_BIN"
+"$CXX" "${FLAGS[@]}" -D__AVR_ATmega328P__ -DUsesmode=1 -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" "$SCRIPT_DIR/test_pinmode_cache.cpp" -o "$OUT_BIN"
+"$OUT_BIN"
+"$CXX" "${FLAGS[@]}" -D__AVR_ATmega328P__ -DUsesmode=0 -DPINSTREAM_NO_PINMODE_CACHE -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" "$SCRIPT_DIR/test_pinmode_cache.cpp" -o "$OUT_BIN"
 "$OUT_BIN"
 
 check_fail() {
