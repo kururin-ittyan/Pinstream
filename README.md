@@ -46,7 +46,8 @@ void loop() {
 
 - **ホスト環境単体テスト（PASS）**: `tests/run_tests.sh` により、全13ボード構成（既存6＋新規7）・`-std=c++11 -pedantic-errors -Wall -Wextra -Werror`・`Usesmode=0/1`・`map_range`・pinModeキャッシュ・ESP32/M5内部ピン/Pico 2 W無線ピン拒否・VarSpeedServo非対応ボード拒否・マルチサーボ4バックエンド・ICS 3.5/3.6 モック動作を確認済みです。
 - **実コアコンパイル確認済み**: 新規ボード（Arduino Nano Every / Raspberry Pi Pico 2・2 W / Arduino UNO R4 Minima・WiFi / M5Stack Core・Fire・Core2）は、期待するボード定義が選択されることをガード付きで確認し、実 Arduino Core でコンパイル成功を確認済みです。既存ボードも Arduino Uno / Mega（AVR）・ESP32・Raspberry Pi Pico（RP2040）・Arduino Nano R4 で実コアコンパイル確認済みです。
-- **実機動作は未確認**: 全ボードで実機での動作・波形・配線テスト、および近藤科学 KRS サーボの実機通信テストは未実施です。実サーボライブラリ（ServoEasing 等）との実コンパイルも未実施です（モックで検証）。
+- **実サーボライブラリ実コンパイル確認済み**: Uno で Servo / VarSpeedServo / ServoEasing / ServoEaser の4バックエンド全部が基本書き込みと拡張ヘルパーまで実ライブラリでコンパイル成功（Servo は include 順序の前後どちらも同一サイズ）。Nano Every / UNO R4 Minima の標準 Servo、UNO R4 の ServoEasing・ServoEaser も成功し、VarSpeedServo on UNO R4 は設計通りコンパイルエラーで弾かれることを確認済みです。
+- **実機動作は未確認**: 全ボードで実機での動作・波形・配線テスト、および近藤科学 KRS サーボの実機通信テストは未実施です。ESP32 / RP2040 / RP2350 / M5Stack 系でのサーボバックエンド実コンパイルも未実施です。
 
 ## ドキュメント・資料
 
