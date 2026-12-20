@@ -8,11 +8,15 @@
  */
 #pragma once
 #include <Arduino.h>
-#include <utility>
-#include <type_traits>
-#include <cstring>
-#include <cstdio>
-#include <limits>
+// No STL headers (<utility>, <type_traits>, ...): the Arduino AVR core
+// ships avr-gcc without libstdc++ headers, so including them breaks
+// Uno/Nano builds. The few traits Pinstream needs are implemented in
+// detail below; the rest uses C headers available on every core.
+#include <string.h>
+#include <limits.h>
+#if !defined(__AVR__)
+#include <stdio.h>
+#endif
 
 #include "lang/lang.hpp"
 
@@ -43,10 +47,10 @@
     #error "Pinstream: Usesmode must be 0 or 1"
 #endif
 
-#define PINSTREAM_VERSION "1.0.500"
+#define PINSTREAM_VERSION "1.0.705"
 #define PINSTREAM_MAJOR_VERSION 1
 #define PINSTREAM_MINOR_VERSION 0
-#define PINSTREAM_PATCH_VERSION 500
+#define PINSTREAM_PATCH_VERSION 705
 
 class Servo;
 
@@ -132,6 +136,112 @@ namespace pinstream{
             strage::data[byte_idx]|=static_cast<uint8_t>(value<<bit_shift);
         }
 
+        // pinMode cache (1.0.700): remember the mode Pinstream last set on
+        // each pin, so repeated operations in the same mode can skip
+        // pinMode(). Switching modes between operations still calls
+        // pinMode() exactly as before. Define PINSTREAM_NO_PINMODE_CACHE
+        // to restore calling pinMode() on every operation.
+        enum class pin_mode_state:uint8_t{
+            unknown=0,
+            input=1,
+            pullup=2,
+            output=3,
+            pwm=4
+        };
+
+#if Usesmode == 0 && !defined(PINSTREAM_NO_PINMODE_CACHE)
+        template <typename Dummy>
+        struct pin_mode_cache_holder{
+            static uint8_t data[(TOTAL_PIN_NUM * 3 + 7) / 8];
+        };
+        template <typename Dummy>
+        uint8_t pin_mode_cache_holder<Dummy>::data[(TOTAL_PIN_NUM * 3 + 7) / 8] = {};
+        using pin_mode_cache = pin_mode_cache_holder<void>;
+
+        inline pin_mode_state get_pin_mode(uint8_t pin){
+            const size_t bit_idx = static_cast<size_t>(pin) * 3;
+            const size_t byte_idx = bit_idx >> 3;
+            const uint8_t bit_shift = static_cast<uint8_t>(bit_idx & 0x07);
+            uint16_t bits = pin_mode_cache::data[byte_idx];
+            if(bit_shift > 5 && byte_idx + 1 < sizeof(pin_mode_cache::data)){
+                bits |= static_cast<uint16_t>(pin_mode_cache::data[byte_idx + 1]) << 8;
+            }
+            return static_cast<pin_mode_state>((bits >> bit_shift) & 0x07);
+        }
+
+        inline void set_pin_mode(uint8_t pin, pin_mode_state mode){
+            const size_t bit_idx = static_cast<size_t>(pin) * 3;
+            const size_t byte_idx = bit_idx >> 3;
+            const uint8_t bit_shift = static_cast<uint8_t>(bit_idx & 0x07);
+            const uint16_t mask = static_cast<uint16_t>(0x07u << bit_shift);
+            uint16_t bits = pin_mode_cache::data[byte_idx];
+            if(bit_shift > 5 && byte_idx + 1 < sizeof(pin_mode_cache::data)){
+                bits |= static_cast<uint16_t>(pin_mode_cache::data[byte_idx + 1]) << 8;
+            }
+            bits = static_cast<uint16_t>((bits & ~mask) |
+                (static_cast<uint16_t>(mode) << bit_shift));
+            pin_mode_cache::data[byte_idx] = static_cast<uint8_t>(bits & 0xFF);
+            if(bit_shift > 5 && byte_idx + 1 < sizeof(pin_mode_cache::data)){
+                pin_mode_cache::data[byte_idx + 1] = static_cast<uint8_t>(bits >> 8);
+            }
+        }
+#endif
+
+        inline void ensure_pin_mode(uint8_t pin, pin_mode_state mode, uint8_t arduino_mode){
+#if Usesmode == 0
+#if defined(PINSTREAM_NO_PINMODE_CACHE)
+            (void)mode;
+            pinMode(pin, arduino_mode);
+#else
+            if(get_pin_mode(pin) != mode){
+                pinMode(pin, arduino_mode);
+                set_pin_mode(pin, mode);
+            }
+#endif
+#else
+            (void)pin; (void)mode; (void)arduino_mode;
+#endif
+        }
+
+        template <uint8_t pinnum>
+        inline void ensure_pin_mode(pin_mode_state mode, uint8_t arduino_mode){
+            ensure_pin_mode(pinnum, mode, arduino_mode);
+        }
+
+        // PWM/analog output: analogWrite() sets the pin to OUTPUT itself,
+        // so no pinMode() is issued here (on ESP32 a preceding pinMode()
+        // would detach the LEDC channel and force a re-attach every write).
+        // Only the state is recorded, so a later digital operation still
+        // runs pinMode(OUTPUT) and detaches PWM/LEDC.
+        template <uint8_t pinnum>
+        inline void ensure_pwm_mode(){
+#if Usesmode == 0
+#if defined(PINSTREAM_NO_PINMODE_CACHE)
+            pinMode(pinnum, OUTPUT);
+#else
+            if(get_pin_mode(pinnum) != pin_mode_state::pwm){
+                set_pin_mode(pinnum, pin_mode_state::pwm);
+            }
+#endif
+#endif
+        }
+
+        inline void forget_pin_mode(uint8_t pin){
+#if Usesmode == 0 && !defined(PINSTREAM_NO_PINMODE_CACHE)
+            if(pin < TOTAL_PIN_NUM) set_pin_mode(pin, pin_mode_state::unknown);
+#else
+            (void)pin;
+#endif
+        }
+
+        inline void forget_all_pin_modes(){
+#if Usesmode == 0 && !defined(PINSTREAM_NO_PINMODE_CACHE)
+            for(size_t i = 0; i < sizeof(pin_mode_cache::data); ++i){
+                pin_mode_cache::data[i] = 0;
+            }
+#endif
+        }
+
         // compile-time pin capability checks
         template <uint8_t pinnum>
         struct ispwm{
@@ -182,7 +292,7 @@ namespace pinstream{
         struct any_write_allowed<bitstag>{ static constexpr bool value = true; };
 
         template <bool B>
-        struct bool_constant{};
+        struct bool_constant{ static constexpr bool value = B; };
 
         template <bool B,typename T=void>struct enable_if{};
         template <typename T>struct enable_if<true,T>{using type=T;};
@@ -192,47 +302,53 @@ namespace pinstream{
             using type = void;
         };
 
+        // Minimal replacements for the <utility>/<type_traits> pieces
+        // used below (see the include note at the top of this file).
+        template <typename T>
+        T&& declval();
+
+        template <typename T>
+        struct is_const : bool_constant<false>{};
+        template <typename T>
+        struct is_const<const T> : bool_constant<true>{};
+
+        template <typename T, typename = void>
+        struct is_default_constructible : bool_constant<false>{};
+        template <typename T>
+        struct is_default_constructible<T,
+            typename make_void<decltype(T())>::type> : bool_constant<true>{};
+
         // input dispatch
         template <uint8_t pinnum>
         int readdispatch(inputtag, bool_constant<true>){
-            #if Usesmode == 0
-            pinMode(pinnum,INPUT);
-#endif
+            ensure_pin_mode<pinnum>(pin_mode_state::input, INPUT);
             return analogRead(pinnum);
         }
 
         template <uint8_t pinnum>
         int readdispatch(inputtag, bool_constant<false>){
-            #if Usesmode == 0
-            pinMode(pinnum,INPUT);
-#endif
+            ensure_pin_mode<pinnum>(pin_mode_state::input, INPUT);
             return digitalRead(pinnum);
         }
 
         template <uint8_t pinnum,bool in_analog>
         int readdispatch(pulluptag, bool_constant<in_analog>){
             static_assert(!adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT);
-            #if Usesmode == 0
-            pinMode(pinnum,INPUT_PULLUP);
-#endif
+            ensure_pin_mode<pinnum>(pin_mode_state::pullup, INPUT_PULLUP);
             return digitalRead(pinnum);
         }
 
         template <uint8_t pinnum,bool in_analog>
         int readdispatch(dinputtag, bool_constant<in_analog>){
             static_assert(!adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT);
-            #if Usesmode == 0
-            pinMode(pinnum,INPUT);
-#endif
+            ensure_pin_mode<pinnum>(pin_mode_state::input, INPUT);
             return digitalRead(pinnum);
         }
 
         template <uint8_t pinnum, bool in_analog>
         bool readdispatch(bitstag, bool_constant<in_analog>){
             static_assert(!adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT);
-            #if Usesmode == 0
-            pinMode(pinnum, INPUT);
-#endif
+            ensure_pin_mode<pinnum>(pin_mode_state::input, INPUT);
             return digitalRead(pinnum) == HIGH;
         }
 
@@ -256,7 +372,7 @@ namespace pinstream{
         };
 
         template <typename T, typename Angle>
-        struct is_servo_compatible<T,Angle,typename make_void<decltype(std::declval<T&>().attach(uint8_t{}),std::declval<T&>().write(std::declval<Angle>()))>::type>{
+        struct is_servo_compatible<T,Angle,typename make_void<decltype(declval<T&>().attach(uint8_t{}),declval<T&>().write(declval<Angle>()))>::type>{
             static constexpr bool value = true;
         };
 
@@ -280,11 +396,12 @@ namespace pinstream{
         template <uint8_t pinnum, typename servotype, typename T>
         typename enable_if<is_servo_compatible<servotype, T>::value,void>::type
         servo_imple(T angle){
-            static_assert(std::is_default_constructible<servotype>::value,
+            static_assert(is_default_constructible<servotype>::value,
                 PINSTREAM_MSG_SERVO_DEFAULT_CONSTRUCTIBLE);
             auto& servo = servo_holder<pinnum,servotype>::servo;
             bool& attached = servo_holder<pinnum,servotype>::attached;
             if (!attached){
+                forget_pin_mode(pinnum);
                 if (!attach_servo<pinnum>(servo)){
                     setstate(pinnum,state::fail);
                     return;
@@ -325,9 +442,7 @@ namespace pinstream{
         template <uint8_t pinnum,typename T>
         void writedispatch(outputtag,bool_constant<true>,T val){
             static_assert(isanalog<pinnum>::value, PINSTREAM_MSG_ANALOG_ONLY);
-            #if Usesmode == 0
-            pinMode(pinnum,OUTPUT);
-#endif
+            ensure_pwm_mode<pinnum>();
             analogWrite(pinnum,val);
         }
 
@@ -335,9 +450,7 @@ namespace pinstream{
         void writedispatch(outputtag,bool_constant<false>,T val){
             static_assert(!adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_OUTPUT);
             detail::set_cached_out(pinnum, static_cast<bool>(val));
-            #if Usesmode == 0
-            pinMode(pinnum,OUTPUT);
-#endif
+            ensure_pin_mode<pinnum>(pin_mode_state::output, OUTPUT);
             digitalWrite(pinnum,val);
         }
 
@@ -345,9 +458,7 @@ namespace pinstream{
         void writedispatch(pwmtag,bool_constant<in_analog>,T val){
             static_assert(!adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_PWM);
             static_assert(ispwm<pinnum>::value, PINSTREAM_MSG_PWM_ONLY);
-            #if Usesmode == 0
-            pinMode(pinnum,OUTPUT);
-#endif
+            ensure_pwm_mode<pinnum>();
             analogWrite(pinnum,val);
         }
 
@@ -355,9 +466,7 @@ namespace pinstream{
         void writedispatch(doutputtag,bool_constant<in_analog>,T val){
             static_assert(!adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_OUTPUT);
             detail::set_cached_out(pinnum, static_cast<bool>(val));
-            #if Usesmode == 0
-            pinMode(pinnum,OUTPUT);
-#endif
+            ensure_pin_mode<pinnum>(pin_mode_state::output, OUTPUT);
             digitalWrite(pinnum,val);
         }
 
@@ -365,9 +474,7 @@ namespace pinstream{
         void writedispatch(bitstag, bool_constant<in_analog>, T val){
             static_assert(!adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_OUTPUT);
             detail::set_cached_out(pinnum, static_cast<bool>(val));
-            #if Usesmode == 0
-            pinMode(pinnum, OUTPUT);
-#endif
+            ensure_pin_mode<pinnum>(pin_mode_state::output, OUTPUT);
             digitalWrite(pinnum, static_cast<bool>(val) ? HIGH : LOW);
         }
 
@@ -386,9 +493,7 @@ namespace pinstream{
             if (getstate_const<pinnum>()!=state::good) return;
             bool next = !get_cached_out(pinnum);
             set_cached_out(pinnum, next);
-            #if Usesmode == 0
-            pinMode(pinnum, OUTPUT);
-#endif
+            ensure_pin_mode<pinnum>(pin_mode_state::output, OUTPUT);
             digitalWrite(pinnum, next ? HIGH : LOW);
         }
 
@@ -474,10 +579,10 @@ namespace pinstream{
         }
 
         template <typename Logger, typename = void>
-        struct has_flush : std::false_type{};
+        struct has_flush : bool_constant<false>{};
 
         template <typename Logger>
-        struct has_flush<Logger, typename make_void<decltype(std::declval<Logger&>().flush())>::type> : std::true_type{};
+        struct has_flush<Logger, typename make_void<decltype(declval<Logger&>().flush())>::type> : bool_constant<true>{};
 
         template <typename Logger>
         typename enable_if<has_flush<Logger>::value, void>::type
@@ -494,7 +599,7 @@ namespace pinstream{
             (void)buf_size;
             ltoa(val, buf, 10);
 #else
-            std::snprintf(buf, buf_size, "%ld", val);
+            snprintf(buf, buf_size, "%ld", val);
 #endif
         }
 
@@ -503,7 +608,7 @@ namespace pinstream{
             (void)buf_size;
             ultoa(val, buf, 10);
 #else
-            std::snprintf(buf, buf_size, "%lu", val);
+            snprintf(buf, buf_size, "%lu", val);
 #endif
         }
 
@@ -512,7 +617,7 @@ namespace pinstream{
             (void)buf_size;
             dtostrf(val, 0, 6, buf);
 #else
-            std::snprintf(buf, buf_size, "%.6f", val);
+            snprintf(buf, buf_size, "%.6f", val);
 #endif
         }
 
@@ -675,7 +780,7 @@ namespace pinstream{
                 return *this;
             }
             if(detail::getstate(streamid)!=state::good) return *this;
-            detail::write_bytes(target, str, std::strlen(str));
+            detail::write_bytes(target, str, strlen(str));
             return *this;
         }
 
@@ -692,7 +797,7 @@ namespace pinstream{
             if(detail::getstate(streamid)!=state::good) return *this;
             char buf[24];
             detail::format_long(buf, sizeof(buf), val);
-            detail::write_bytes(target, buf, std::strlen(buf));
+            detail::write_bytes(target, buf, strlen(buf));
             return *this;
         }
 
@@ -700,7 +805,7 @@ namespace pinstream{
             if(detail::getstate(streamid)!=state::good) return *this;
             char buf[24];
             detail::format_ulong(buf, sizeof(buf), val);
-            detail::write_bytes(target, buf, std::strlen(buf));
+            detail::write_bytes(target, buf, strlen(buf));
             return *this;
         }
 
@@ -708,7 +813,7 @@ namespace pinstream{
             if(detail::getstate(streamid)!=state::good) return *this;
             char buf[32];
             detail::format_double(buf, sizeof(buf), val);
-            detail::write_bytes(target, buf, std::strlen(buf));
+            detail::write_bytes(target, buf, strlen(buf));
             return *this;
         }
 
@@ -807,7 +912,7 @@ namespace pinstream{
                 detail::setstate(streamid, state::fail);
                 return *this;
             }
-            write(str, std::strlen(str));
+            write(str, strlen(str));
             return *this;
         }
 
@@ -826,7 +931,7 @@ namespace pinstream{
             }
             char buf[24];
             detail::format_long(buf, sizeof(buf), val);
-            write(buf, std::strlen(buf));
+            write(buf, strlen(buf));
             return *this;
         }
 
@@ -837,7 +942,7 @@ namespace pinstream{
             }
             char buf[24];
             detail::format_ulong(buf, sizeof(buf), val);
-            write(buf, std::strlen(buf));
+            write(buf, strlen(buf));
             return *this;
         }
 
@@ -848,7 +953,7 @@ namespace pinstream{
             }
             char buf[32];
             detail::format_double(buf, sizeof(buf), val);
-            write(buf, std::strlen(buf));
+            write(buf, strlen(buf));
             return *this;
         }
 
@@ -1240,6 +1345,19 @@ namespace pinstream{
         }
     }
 
+    // Forget the cached pinMode state (see pinMode cache in detail).
+    // Call this after changing a pin mode outside Pinstream
+    // (direct pinMode() / analogWrite() / Servo attach etc.), so the
+    // next Pinstream operation re-issues pinMode() for that pin.
+    // With no argument, all pins are forgotten.
+    inline void forget_pinmode(){
+        detail::forget_all_pin_modes();
+    }
+
+    inline void forget_pinmode(uint8_t pin){
+        detail::forget_pin_mode(pin);
+    }
+
     template <uint8_t pinnum,typename modetag>
     typename detail::enable_if<(pinnum<=MAX_PIN_NUM),PinStream<pinnum,modetag>>::type
     setstate(PinStream<pinnum,modetag> stream,state s){
@@ -1399,9 +1517,7 @@ namespace pinstream{
         detail::assert_valid_pin<pinnum>();
         static_assert(!detail::adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT);
         if(detail::getstate(pinnum) != state::good) return 0;
-        #if Usesmode == 0
-            pinMode(pinnum, INPUT);
-#endif
+        detail::ensure_pin_mode<pinnum>(detail::pin_mode_state::input, INPUT);
         return pulseIn(pinnum, pulse_state, timeout);
     }
 
@@ -1411,9 +1527,7 @@ namespace pinstream{
         detail::assert_valid_pin<pinnum>();
         static_assert(!detail::adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT);
         if(detail::getstate(pinnum) != state::good) return 0;
-        #if Usesmode == 0
-            pinMode(pinnum, INPUT);
-#endif
+        detail::ensure_pin_mode<pinnum>(detail::pin_mode_state::input, INPUT);
         return pulseIn(pinnum, pulse_state, timeout);
     }
 
@@ -1447,9 +1561,12 @@ namespace pinstream{
         long in_min, in_max, out_min, out_max;
 
         static unsigned long long abs_diff_ull(long a, long b){
-            unsigned long long ua = static_cast<unsigned long long>(a);
-            unsigned long long ub = static_cast<unsigned long long>(b);
-            return (a >= b) ? (ua - ub) : (ub - ua);
+            // |a-b| always fits in unsigned long, so compute the
+            // difference there first (32-bit on AVR) and only then widen.
+            typedef unsigned long ulong;
+            return (a >= b)
+                ? static_cast<unsigned long long>(static_cast<ulong>(a) - static_cast<ulong>(b))
+                : static_cast<unsigned long long>(static_cast<ulong>(b) - static_cast<ulong>(a));
         }
 
         static unsigned long long add_mod_carry(unsigned long long& rem, unsigned long long add, unsigned long long den){
@@ -1463,7 +1580,21 @@ namespace pinstream{
 
         static unsigned long long mul_div_sat_ull(unsigned long long dx, unsigned long long dy, unsigned long long den){
             if(dx == 0ULL || dy == 0ULL) return 0ULL;
-            const unsigned long long ull_max = std::numeric_limits<unsigned long long>::max();
+            // Fast path (1.0.700): typical ranges (e.g. ADC 0..1023 ->
+            // PWM 0..255) fit in 32 bits, avoiding 64-bit division
+            // routines on AVR. Results are identical to the exact path.
+            if(dx <= 0xFFFFULL && dy <= 0xFFFFULL){
+                if(den > 0xFFFFFFFFULL) return 0ULL;
+                return static_cast<unsigned long long>(
+                    (static_cast<uint32_t>(dx) * static_cast<uint32_t>(dy)) /
+                    static_cast<uint32_t>(den));
+            }
+            // Product of two 32-bit values always fits in 64 bits, so a
+            // single 64-bit multiply/divide is exact here.
+            if(dx <= 0xFFFFFFFFULL && dy <= 0xFFFFFFFFULL){
+                return (dx * dy) / den;
+            }
+            const unsigned long long ull_max = ~0ULL;
             if(dx <= ull_max / dy){
                 return (dx * dy) / den;
             }
@@ -1510,8 +1641,8 @@ namespace pinstream{
             const unsigned long long den = abs_diff_ull(in_max, in_min);
             const unsigned long long mag = mul_div_sat_ull(dx, dy, den);
 
-            const long lmin = std::numeric_limits<long>::min();
-            const long lmax = std::numeric_limits<long>::max();
+            const long lmin = LONG_MIN;
+            const long lmax = LONG_MAX;
             if(!neg_res){
                 const unsigned long long head = abs_diff_ull(lmax, out_min);
                 if(mag >= head) return lmax;
@@ -1601,7 +1732,7 @@ namespace pinstream{
     struct piped_value{
         Value value;
         template <typename T>
-        typename detail::enable_if<!std::is_const<T>::value, piped_value&>::type
+        typename detail::enable_if<!detail::is_const<T>::value, piped_value&>::type
         operator>>(T& out_val){
             out_val = static_cast<T>(value);
             return *this;
@@ -1634,14 +1765,14 @@ namespace pinstream{
 
     // Input: pin >> op >> var
     template <uint8_t pinnum, typename modetag, typename Fn>
-    typename detail::enable_if<(pinnum<=MAX_PIN_NUM), piped_value<decltype(std::declval<Fn>()(int{}))>>::type
+    typename detail::enable_if<(pinnum<=MAX_PIN_NUM), piped_value<decltype(detail::declval<Fn>()(int{}))>>::type
     operator>>(PinStream<pinnum, modetag>, pipe_op<Fn> op){
         int raw = (detail::getstate_const<pinnum>()==state::good) ? detail::readpin_unchecked<pinnum, modetag>() : 0;
         return piped_value<decltype(op.fn(raw))>{op.fn(raw)};
     }
 
     template <uint8_t pinnum, typename Fn>
-    typename detail::enable_if<(pinnum<=MAX_PIN_NUM), piped_value<decltype(std::declval<Fn>()(int{}))>>::type
+    typename detail::enable_if<(pinnum<=MAX_PIN_NUM), piped_value<decltype(detail::declval<Fn>()(int{}))>>::type
     operator>>(defaultmode<pinnum>, pipe_op<Fn> op){
         int raw = (detail::getstate_const<pinnum>()==state::good) ? detail::readpin_unchecked<pinnum, detail::inputtag>() : 0;
         return piped_value<decltype(op.fn(raw))>{op.fn(raw)};
@@ -1800,9 +1931,10 @@ namespace pinstream{
                     assert_valid_pin<pinnum>();
                     static_assert(!adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT);
                     if(getstate_const<pinnum>() == state::good){
-#if Usesmode == 0
-                        pinMode(pinnum, pin_mode);
-#endif
+                        ensure_pin_mode(pinnum,
+                            pin_mode == INPUT_PULLUP ? pin_mode_state::pullup
+                                                     : pin_mode_state::input,
+                            pin_mode);
                         result = pulseIn(pinnum, pulse_state, timeout_us);
                     } else {
                         result = 0;
@@ -2106,10 +2238,14 @@ namespace kondo{
 
 // Short aliases
 namespace in=input;
+#ifndef ESP32
+// On ESP32, the core declares the POSIX ::read / ::write functions,
+// so these aliases would collide with them. Use in:: / out:: instead.
 namespace read=input;
+namespace write=output;
+#endif
 namespace out=output;
 namespace o=output;
-namespace write=output;
 namespace pu=pullup;
 namespace up=pullup;
 namespace din=dinput;

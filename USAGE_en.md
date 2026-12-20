@@ -1,4 +1,4 @@
-# Pinstream Usage Guide (v1.0.500)
+# Pinstream Usage Guide (v1.0.705)
 
 ## 1. Installation
 
@@ -29,6 +29,11 @@ Place the `Pinstream` folder in your Arduino `libraries/` folder (or copy `Pinst
 | `pwm::` | `p::` | PWM output | PWM-capable pins only (compile error otherwise) |
 | `servo::` | `s::` | Servo output | Auto-`attach` on first write and writes angle |
 | `pin::` | None | Default mode | `<<` performs standard output; `>>` performs standard input |
+
+> **Note for ESP32**: The short aliases `read::` / `write::` are not available
+> on ESP32 (since 1.0.705), because they collide with the POSIX `::read` /
+> `::write` functions declared by the ESP32 core. Use `in::` / `out::`
+> (or `input::` / `output::`) instead. All other aliases work on ESP32.
 
 ```cpp
 int sensor = 0;
@@ -163,6 +168,31 @@ if (pinstream::fail >> input::d2) {
 }
 
 pinstream::clear_all(); // Reset all pin and logger states to good
+```
+
+
+### 6.1 pinMode Cache (1.0.700+)
+
+Each operation still drives the pin in that operation's mode
+(`input` / `output` / `pullup`, etc.). Since 1.0.700, Pinstream remembers
+the mode it last set on each pin and skips re-issuing `pinMode()` for
+repeated operations in the same mode. Switching modes still issues
+`pinMode()` exactly as before, so per-operation mode changes keep working.
+
+- PWM / analog output calls only `analogWrite()` without a preceding
+  `pinMode()` (`analogWrite()` sets the pin to OUTPUT itself). A digital
+  write after PWM re-issues `pinMode(OUTPUT)`, detaching PWM.
+- If you change a pin mode outside Pinstream (direct `pinMode()`, etc.),
+  call `pinstream::forget_pinmode(pin)` (or with no argument for all
+  pins) so the next Pinstream operation re-issues `pinMode()`.
+- Define `PINSTREAM_NO_PINMODE_CACHE` before including Pinstream.h to
+  restore issuing `pinMode()` on every operation.
+- `Usesmode=1` (no `pinMode()` at all) remains the fastest path.
+
+```cpp
+pinMode(4, INPUT);              // changed outside Pinstream
+pinstream::forget_pinmode(4);   // forget the cached mode
+doutput::d4 << HIGH;            // pinMode(4, OUTPUT) is re-issued
 ```
 
 ---

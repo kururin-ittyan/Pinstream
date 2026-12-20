@@ -6,7 +6,7 @@
 #include <limits>
 
 int main() {
-    assert(PINSTREAM_MAJOR_VERSION == 1 && PINSTREAM_MINOR_VERSION == 0 && PINSTREAM_PATCH_VERSION == 500);
+    assert(PINSTREAM_MAJOR_VERSION == 1 && PINSTREAM_MINOR_VERSION == 0 && PINSTREAM_PATCH_VERSION == 705);
 
     // 1. Standard ADC -> PWM
     auto m_adc = pinstream::map_range(0, 1023, 0, 255);
@@ -46,6 +46,25 @@ int main() {
     // 6. Zero denominator
     auto m_zero = pinstream::map_range(42, 42, 7, 99);
     assert(m_zero.fn(123) == 7);
+
+    // 7. Fast-path boundaries (1.0.700): results must match exact path
+    auto m_16 = pinstream::map_range(0, 65535, 0, 65535);
+    assert(m_16.fn(0) == 0);
+    assert(m_16.fn(32768) == 32768);
+    assert(m_16.fn(65535) == 65535);
+    auto m_16b = pinstream::map_range(0, 65535, 65535, 0);
+    assert(m_16b.fn(0) == 65535);
+    assert(m_16b.fn(65535) == 0);
+    assert(m_16b.fn(32768) == 32767);
+    auto m_over16 = pinstream::map_range(0, 100000, 0, 100000);
+    assert(m_over16.fn(99999) == 99999);
+    assert(m_over16.fn(100000) == 100000);
+    auto m_big = pinstream::map_range(0, 2000000000L, 0, 2000000000L);
+    assert(m_big.fn(123456789L) == 123456789L);
+    assert(m_big.fn(2000000000L) == 2000000000L);
+    auto m_extrap = pinstream::map_range(0, 1023, 0, 255);
+    assert(m_extrap.fn(2046) == 510);
+    assert(m_extrap.fn(-1023) == -255);
 
     std::cout << PINSTREAM_VERSION " PASSED for " << PINSTREAM_BOARD_NAME << "\n";
     return 0;
