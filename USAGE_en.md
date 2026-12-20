@@ -50,8 +50,16 @@ Keep all `#include`s at the top of the file, before any `servo::` use
   `PINSTREAM_USE_SERVO_EASER` before the includes.
 - Using an extension helper with an unsupported backend is a compile error.
 - VarSpeedServo is AVR-only, so it cannot be used on M5Stack /
-  M5Stack Core2 / UNO R4 (compile error). Use Servo / ServoEasing /
-  ServoEaser on those boards.
+  M5Stack Core2 / UNO R4 (compile error).
+- On ESP32-family boards (ESP32 / M5Stack / M5Stack Core2), ESP32Servo
+  (`#include <ESP32Servo.h>`) works as the standard backend in place of
+  the standard Servo library. ServoEasing also works, but requires
+  ESP32Servo to be installed separately. The standard Servo library and
+  ServoEaser do not compile on current esp32 cores, so use ESP32Servo
+  or ServoEasing on ESP32-family boards.
+- On RP2040 / RP2350 (Pico / Pico 2), the standard Servo (bundled with
+  the core) and ServoEasing work. ServoEaser does not compile due to an
+  incompatibility with the core-bundled Servo.
 - With ServoEaser, a basic `servo::d9 << 90;` writes immediately to the
   wrapped Servo. Start eased moves with `servo_ease_to_duration` and
   drive them by calling `servo::d9.update()` in `loop()`.

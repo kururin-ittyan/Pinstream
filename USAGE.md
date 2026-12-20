@@ -53,7 +53,14 @@
 - 拡張ヘルパーを非対応バックエンドで使うとコンパイルエラーになります。
 - VarSpeedServo は AVR 専用のため、M5Stack / M5Stack Core2 /
   UNO R4 では使えません（コンパイルエラーになります）。
-  これらのボードでは Servo / ServoEasing / ServoEaser を使ってください。
+- ESP32 系（ESP32 / M5Stack / M5Stack Core2）では、標準 Servo の代わりに
+  ESP32Servo（`#include <ESP32Servo.h>`）がそのまま標準バックエンドとして
+  使えます。ServoEasing も使えますが、ESP32Servo が別途必要です。
+  現行 esp32 コアでは標準 Servo と ServoEaser はコンパイルできないため、
+  ESP32 系では ESP32Servo か ServoEasing を使ってください。
+- RP2040 / RP2350（Pico / Pico 2）では標準 Servo（コア同梱）と
+  ServoEasing が使えます。ServoEaser はコア同梱 Servo との互換性問題で
+  コンパイルできません。
 - ServoEaser の基本書き込み `servo::d9 << 90;` は内包する Servo へ
   即時書き込みします。イージング移動は `servo_ease_to_duration` で
   開始し、`loop()` で `servo::d9.update()` を呼んで駆動してください。
