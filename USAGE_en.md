@@ -1,4 +1,4 @@
-# Pinstream Usage Guide (v1.0.705)
+# Pinstream Usage Guide (v1.1.1)
 
 ## 1. Installation
 
@@ -28,6 +28,34 @@ Place the `Pinstream` folder in your Arduino `libraries/` folder (or copy `Pinst
 | `bits::` | `b::` | 1-bit digital I/O | `HIGH` / `LOW` as `bool`-equivalent values |
 | `pwm::` | `p::` | PWM output | PWM-capable pins only (compile error otherwise) |
 | `servo::` | `s::` | Servo output | Auto-`attach` on first write and writes angle |
+
+### Servo backends (v1.1.0+)
+
+`servo::` works with any of these four libraries, with the same syntax.
+Keep all `#include`s at the top of the file, before any `servo::` use
+(the order relative to `Pinstream.h` does not matter).
+
+| Library | Include | Extension helpers |
+|---|---|---|
+| Servo (standard) | `<Servo.h>` | — |
+| VarSpeedServo | `<VarSpeedServo.h>` | `pinstream::servo_write_speed(servo::d9, angle, speed, wait)`, `servo_stop`, `servo_is_moving` |
+| ServoEasing | `<ServoEasing.hpp>` (.ino) / `<ServoEasing.h>` | `servo_set_speed`, `servo_set_easing_type`, `servo_ease_to`, `servo_start_ease_to`, `servo_ease_to_duration`, `servo_stop`, `servo_is_moving` |
+| ServoEaser | `<Servo.h>` + `<ServoEaser.h>` | `servo_ease_to_duration(servo::d9, angle, dur_ms)` plus `servo::d9.update()` in `loop()` |
+
+- Use only one servo library per sketch. Including two or more non-Servo
+  libraries is a compile error (including `Servo.h` alongside is fine;
+  the non-Servo backend then takes priority).
+- To select explicitly, `#define` one of `PINSTREAM_USE_SERVO_STD` /
+  `PINSTREAM_USE_SERVO_VAR_SPEED` / `PINSTREAM_USE_SERVO_EASING` /
+  `PINSTREAM_USE_SERVO_EASER` before the includes.
+- Using an extension helper with an unsupported backend is a compile error.
+- VarSpeedServo is AVR-only, so it cannot be used on M5Stack /
+  M5Stack Core2 / UNO R4 (compile error). Use Servo / ServoEasing /
+  ServoEaser on those boards.
+- With ServoEaser, a basic `servo::d9 << 90;` writes immediately to the
+  wrapped Servo. Start eased moves with `servo_ease_to_duration` and
+  drive them by calling `servo::d9.update()` in `loop()`.
+
 | `pin::` | None | Default mode | `<<` performs standard output; `>>` performs standard input |
 
 > **Note for ESP32**: The short aliases `read::` / `write::` are not available
@@ -204,6 +232,10 @@ doutput::d4 << HIGH;            // pinMode(4, OUTPUT) is re-issued
 - **ESP32**: Flash-connected GPIOs `6`–`11` and input-only ADC pins `34`–`39` are excluded from PWM/output.
 - **RP2040**: GPIOs `0`–`29` support PWM; `26`–`29` (`A0`–`A3`) support analog input.
 - **Arduino Nano R4**: All 22 exposed pins (`D0`–`D13` and `A0`–`A7`) support digital I/O; PWM is supported on `3, 5, 6, 9, 10, 11`; `A0`–`A7` support analog input (`A0` also includes a 12-bit DAC).
+- **Arduino Nano Every**: `D0`–`D13` and `A0`–`A7` (22 pins); PWM on `3, 5, 6, 9, 10`; `A0`–`A7` support analog input.
+- **Raspberry Pi Pico 2 / 2 W**: GPIOs `0`–`29` support PWM; `26`–`29` (`A0`–`A3`) support analog input. On Pico 2 W the wireless-occupied pins `23, 24, 25, 29` are protected by default (override with `PINSTREAM_ALLOW_PICO2W_INTERNAL`).
+- **M5Stack / M5Stack Core2**: Internal pins (LCD / SD / internal I2C, etc.) are compile errors by default. To use them anyway, `#define PINSTREAM_ALLOW_M5_INTERNAL` before including Pinstream; Pinstream still never calls `pinMode()` on internal pins, so `M5.begin()` initialization is not disturbed.
+- **Arduino UNO R4 Minima / WiFi**: `D0`–`D13` and `A0`–`A5` (20 pins); PWM on `3, 5, 6, 9, 10, 11`; `A0`–`A5` support analog input.
 
 ---
 

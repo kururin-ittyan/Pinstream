@@ -1,4 +1,4 @@
-# Pinstream 使用方法ガイド (v1.0.705)
+# Pinstream 使用方法ガイド (v1.1.1)
 
 ## 1. 導入方法
 
@@ -29,6 +29,34 @@
 | `pwm::` | `p::` | PWM出力 | PWM対応ピンのみ許可（非対応ピンはコンパイルエラー） |
 | `servo::` | `s::` | サーボ出力 | 初回書き込み時に自動 `attach` し角度を `write` |
 | `pin::` | なし | デフォルトモード | `<<` は通常出力、`>>` は通常入力として動作 |
+
+### サーボバックエンド（v1.1.0〜）
+
+`servo::` は次の4ライブラリのどれを使っても同じ構文で書けます。
+`#include` はファイル先頭にまとめ、`servo::` の使用より前に置いてください
+（`Pinstream.h` とサーボライブラリの前後は問いません）。
+
+| ライブラリ | include | 拡張ヘルパー |
+|---|---|---|
+| Servo（標準） | `<Servo.h>` | — |
+| VarSpeedServo | `<VarSpeedServo.h>` | `pinstream::servo_write_speed(servo::d9, 角度, 速度, 待機)`、`servo_stop`、`servo_is_moving` |
+| ServoEasing | `<ServoEasing.hpp>`（.ino）/ `<ServoEasing.h>` | `servo_set_speed`、`servo_set_easing_type`、`servo_ease_to`、`servo_start_ease_to`、`servo_ease_to_duration`、`servo_stop`、`servo_is_moving` |
+| ServoEaser | `<Servo.h>` + `<ServoEaser.h>` | `servo_ease_to_duration(servo::d9, 角度, 時間ms)` と `loop()` での `servo::d9.update()` |
+
+- 1スケッチで使うサーボライブラリは1つだけにしてください。非Servoの
+  ライブラリを2つ以上 include するとコンパイルエラーになります
+  （`Servo.h` との同時 include は可で、その場合は非Servo側が優先されます）。
+- 明示選択したい場合は、include より前に
+  `PINSTREAM_USE_SERVO_STD` / `PINSTREAM_USE_SERVO_VAR_SPEED` /
+  `PINSTREAM_USE_SERVO_EASING` / `PINSTREAM_USE_SERVO_EASER`
+  のいずれかを `#define` してください。
+- 拡張ヘルパーを非対応バックエンドで使うとコンパイルエラーになります。
+- VarSpeedServo は AVR 専用のため、M5Stack / M5Stack Core2 /
+  UNO R4 では使えません（コンパイルエラーになります）。
+  これらのボードでは Servo / ServoEasing / ServoEaser を使ってください。
+- ServoEaser の基本書き込み `servo::d9 << 90;` は内包する Servo へ
+  即時書き込みします。イージング移動は `servo_ease_to_duration` で
+  開始し、`loop()` で `servo::d9.update()` を呼んで駆動してください。
 
 > **ESP32 での注意**: ESP32 コアが宣言する POSIX の `::read` / `::write` 関数と
 > 衝突するため、ESP32 では短縮エイリアス `read::` / `write::` は使えません
@@ -202,6 +230,10 @@ doutput::d4 << HIGH;            // pinMode(4, OUTPUT) が再発行される
 - **ESP32**: GPIO `6`〜`11`（フラッシュ接続）および `34`〜`39`（入力専用ADC）はPWM・出力対象外です。
 - **RP2040**: GPIO `0`〜`29` がPWM対応、`26`〜`29` (`A0`〜`A3`) がアナログ入力対応です。
 - **Arduino Nano R4**: `D0`〜`D13` および `A0`〜`A7`（全22ピン）がデジタル I/O 対応、PWM は `3, 5, 6, 9, 10, 11`、`A0`〜`A7` がアナログ入力対応（`A0` は DAC も搭載）です。
+- **Arduino Nano Every**: `D0`〜`D13` および `A0`〜`A7`（全22ピン）、PWM は `3, 5, 6, 9, 10`、`A0`〜`A7` がアナログ入力対応です。
+- **Raspberry Pi Pico 2 / 2 W**: GPIO `0`〜`29` がPWM対応、`26`〜`29` (`A0`〜`A3`) がアナログ入力対応です。Pico 2 W の無線占用ピン `23, 24, 25, 29` はデフォルトで保護されます（`PINSTREAM_ALLOW_PICO2W_INTERNAL` で解除）。
+- **M5Stack / M5Stack Core2**: 内部ピン（LCD / SD / 内部 I2C 等）はデフォルトでコンパイルエラーになります。あえて使う場合は include 前に `#define PINSTREAM_ALLOW_M5_INTERNAL` してください。その場合も Pinstream は内部ピンへ `pinMode()` を発行しません（`M5.begin()` の初期化を壊さないため）。
+- **Arduino UNO R4 Minima / WiFi**: `D0`〜`D13` および `A0`〜`A5`（全20ピン）、PWM は `3, 5, 6, 9, 10, 11`、`A0`〜`A5` がアナログ入力対応です。
 
 ---
 

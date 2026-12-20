@@ -2,8 +2,8 @@
 
 Pinstream is a C++11 header-only library for Arduino that provides `iostream`-style operators for pin I/O, servo control, and logging.
 
-- **Current Version**: `1.0.705` (Board definitions: `1.4.0` / Language definitions: `1.1.0`)
-- **Supported Boards**: ATmega328P (Uno/Nano), ATmega32U4 (Leonardo/Micro), ATmega2560 (Mega), ESP32, RP2040 (Raspberry Pi Pico), Arduino Nano R4 (Renesas RA4M1)
+- **Current Version**: `1.1.1` (Board definitions: `1.4.0` / Language definitions: `1.1.0`)
+- **Supported Boards**: ATmega328P (Uno/Nano), ATmega32U4 (Leonardo/Micro), ATmega2560 (Mega), Arduino Nano Every (ATmega4809), ESP32, M5Stack (Core/Basic/Fire), M5Stack Core2, RP2040 (Raspberry Pi Pico), RP2350 (Raspberry Pi Pico 2/2 W), Arduino Nano R4 / UNO R4 Minima & WiFi (Renesas RA4M1)
 - **License**: [Pinstream Low Copyright Custom License v2.3 or any later version](LICENSE) ([English reference translation](LICENSE_EN.md); the Japanese version always prevails)
 - **Japanese README**: [README.md](README.md)
 
@@ -23,7 +23,7 @@ Pinstream is a C++11 header-only library for Arduino that provides `iostream`-st
 
 ```cpp
 #define PINSTREAM_LANG_EN // Optional (default is EN); JA / FR / TL / DE also supported
-#include <Servo.h>        // May be included before or after Pinstream.h
+#include <Servo.h>        // For servo::; VarSpeedServo / ServoEasing / ServoEaser also work (see USAGE). Before or after Pinstream.h
 #include "Pinstream.h"
 
 void setup() {
@@ -42,10 +42,11 @@ void loop() {
 }
 ```
 
-## Verification Status (1.0.705)
+## Verification Status (1.1.1)
 
-- **Host Unit Tests (PASS)**: Verified via `tests/run_tests.sh` across all 6 board definitions with `-std=c++11 -pedantic-errors -Wall -Wextra -Werror`, `Usesmode=0/1`, `map_range` integer arithmetic, pinMode cache, ESP32 invalid-pin rejection, and ICS 3.5/3.6 mock behavior.
-- **Not Yet Verified (Real Hardware / Arduino Core)**: On-device builds, wiring tests for AVR / ESP32 / RP2040 / Renesas RA4M1 (Nano R4), and physical communication tests with Kondo Kagaku KRS servos have not yet been performed.
+- **Host Unit Tests (PASS)**: Verified via `tests/run_tests.sh` across all 13 board configurations (6 existing + 7 new) with `-std=c++11 -pedantic-errors -Wall -Wextra -Werror`, `Usesmode=0/1`, `map_range` integer arithmetic, pinMode cache, ESP32/M5-internal/Pico 2 W wireless pin rejection, VarSpeedServo unsupported-board rejection, multi-servo 4 backends, and ICS 3.5/3.6 mock behavior.
+- **Real-core compile verified**: The new boards (Arduino Nano Every / Raspberry Pi Pico 2 & 2 W / Arduino UNO R4 Minima & WiFi / M5Stack Core, Fire & Core2) compile with their real Arduino cores, with a guard confirming the intended board definition is selected. Existing boards are likewise compile-verified on real cores: Arduino Uno / Mega (AVR), ESP32, Raspberry Pi Pico (RP2040), and Arduino Nano R4.
+- **Real hardware not yet verified**: On-device operation, waveform, and wiring tests on all boards, and physical communication tests with Kondo Kagaku KRS servos, have not yet been performed. Compiling against the real servo libraries (ServoEasing etc.) is also not yet done (verified with mocks).
 
 ## Documentation & Files
 
