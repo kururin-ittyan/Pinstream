@@ -65,6 +65,18 @@
   即時書き込みします。イージング移動は `servo_ease_to_duration` で
   開始し、`loop()` で `servo::d9.update()` を呼んで駆動してください。
 
+### ボード × サーボライブラリ対応表
+
+`servo::` で使えるサーボライブラリはボードにより異なります（実コア・実ライブラリでコンパイル確認した範囲。〇=可、×=不可、△=未確認）。
+
+| ボード | Servo（標準） | VarSpeedServo | ServoEasing | ServoEaser | 代替・備考 |
+|---|---|---|---|---|---|
+| ATmega328P / 32U4 / 2560（Uno/Nano/Leonardo/Mega） | 〇 | 〇 | 〇 | 〇 | 4バックエンド全部可（Unoで確認） |
+| Arduino Nano Every（ATmega4809） | 〇 | × | △ | △ | VarSpeedServoはmegaAVR未検証のためコンパイルエラーで拒否 |
+| ESP32 / M5Stack / M5Stack Core2 | ×（ESP32Servo 〇） | × | 〇（要ESP32Servo） | × | `<ESP32Servo.h>` が標準バックエンドとして使える |
+| RP2040 / RP2350（Pico / Pico 2・2 W） | 〇（コア同梱） | × | 〇 | × | ServoEaserはコア同梱Servoと互換性問題 |
+| Nano R4 / UNO R4（Renesas RA4M1） | 〇 | × | 〇 | 〇 | VarSpeedServoはAVR専用のため拒否 |
+
 > **ESP32 での注意**: ESP32 コアが宣言する POSIX の `::read` / `::write` 関数と
 > 衝突するため、ESP32 では短縮エイリアス `read::` / `write::` は使えません
 > （1.0.705〜）。代わりに `in::` / `out::`（または `input::` / `output::`）を

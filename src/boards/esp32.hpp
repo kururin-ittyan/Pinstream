@@ -1,6 +1,9 @@
 #pragma once
 #include <Arduino.h>
 
+// VarSpeedServo is AVR-only; on ESP32 use ESP32Servo or ServoEasing.
+#define PINSTREAM_BOARD_NO_VARSPEEDSERVO 1
+
 #define PINSTREAM_BOARD_VERSION "1.4.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
 #define PINSTREAM_BOARD_MINOR_VERSION 4

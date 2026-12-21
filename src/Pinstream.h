@@ -526,8 +526,8 @@ namespace pinstream{
             return pinstream::servo_attach_result<servotype>::succeeded(servo.attach(pinnum));
         }
 
-        // Boards that define PINSTREAM_BOARD_NO_VARSPEEDSERVO (M5Stack,
-        // M5Stack Core2, UNO R4: VarSpeedServo is AVR-only) reject the
+        // Boards that define PINSTREAM_BOARD_NO_VARSPEEDSERVO (every
+        // non-classic-AVR board: VarSpeedServo is AVR-only) reject the
         // VarSpeedServo backend at compile time.
         // Dummy-dependent so the static_assert fires only when a
         // VarSpeedServo operation is actually instantiated, not merely

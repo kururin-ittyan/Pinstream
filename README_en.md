@@ -19,6 +19,18 @@ Pinstream is a C++11 header-only library for Arduino that provides `iostream`-st
 - **Stream State Tracking**: `good` / `eof` / `fail` / `bad`, `operator!`, `explicit operator bool()`, `clear()` / `clear_all()`
 - **Multilingual Compile-Time Diagnostics (`lang/lang.hpp`)**: English (`EN`), Japanese (`JA`), French (`FR`), Tagalog (`TL`), and German (`DE`)
 
+## Board x Servo Library Matrix
+
+Which servo libraries work with `servo::` depends on the board (compile-verified against real cores/libraries; yes = works, no = does not, ? = unverified).
+
+| Board | Servo (standard) | VarSpeedServo | ServoEasing | ServoEaser | Notes |
+|---|---|---|---|---|---|
+| ATmega328P / 32U4 / 2560 (Uno/Nano/Leonardo/Mega) | yes | yes | yes | yes | All four backends (verified on Uno) |
+| Arduino Nano Every (ATmega4809) | yes | no | ? | ? | VarSpeedServo rejected: megaAVR support unverified |
+| ESP32 / M5Stack / M5Stack Core2 | no (ESP32Servo: yes) | no | yes (needs ESP32Servo) | no | `<ESP32Servo.h>` works as the standard backend |
+| RP2040 / RP2350 (Pico / Pico 2 & 2 W) | yes (core-bundled) | no | yes | no | ServoEaser incompatible with core-bundled Servo |
+| Nano R4 / UNO R4 (Renesas RA4M1) | yes | no | yes | yes | VarSpeedServo is AVR-only, rejected |
+
 ## Quick Start
 
 ```cpp

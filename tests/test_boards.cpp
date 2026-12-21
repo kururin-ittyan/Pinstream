@@ -11,12 +11,15 @@ int main() {
 #if defined(ARDUINO_AVR_NANO_EVERY)
     assert(std::strcmp(PINSTREAM_BOARD_NAME, "Arduino Nano Every") == 0);
     assert(TOTAL_PIN_NUM == 22);
+    assert(PINSTREAM_BOARD_NO_VARSPEEDSERVO == 1);
 #elif defined(ARDUINO_RASPBERRY_PI_PICO_2W)
     assert(std::strcmp(PINSTREAM_BOARD_NAME, "Raspberry Pi Pico 2 W") == 0);
     assert(TOTAL_PIN_NUM == 30);
+    assert(PINSTREAM_BOARD_NO_VARSPEEDSERVO == 1);
 #elif defined(ARDUINO_RASPBERRY_PI_PICO_2)
     assert(std::strcmp(PINSTREAM_BOARD_NAME, "Raspberry Pi Pico 2") == 0);
     assert(TOTAL_PIN_NUM == 30);
+    assert(PINSTREAM_BOARD_NO_VARSPEEDSERVO == 1);
 #elif defined(ARDUINO_M5STACK_Core2) || defined(ARDUINO_M5STACK_CORE2)
     assert(std::strcmp(PINSTREAM_BOARD_NAME, "M5Stack Core2") == 0);
     assert(TOTAL_PIN_NUM == 40);
