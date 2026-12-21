@@ -23,10 +23,10 @@ jobs:
         include:
           - { name: uno-servo, fqbn: "arduino:avr:uno", core: "arduino:avr", url: "", libs: "Servo", inc1: "Servo.h", inc2: "" }
           - { name: uno-varspeed, fqbn: "arduino:avr:uno", core: "arduino:avr", url: "", libs: "git:https://github.com/netlabtoolkit/VarSpeedServo", inc1: "VarSpeedServo.h", inc2: "" }
-          - { name: uno-easing, fqbn: "arduino:avr:uno", core: "arduino:avr", url: "", libs: "ServoEasing", inc1: "ServoEasing.hpp", inc2: "" }
+          - { name: uno-easing, fqbn: "arduino:avr:uno", core: "arduino:avr", url: "", libs: "Servo ServoEasing", inc1: "ServoEasing.hpp", inc2: "" }
           - { name: uno-easer, fqbn: "arduino:avr:uno", core: "arduino:avr", url: "", libs: "Servo git:https://github.com/todbot/ServoEaser", inc1: "Servo.h", inc2: "ServoEaser.h" }
           - { name: nano-every-servo, fqbn: "arduino:megaavr:nona4809", core: "arduino:megaavr", url: "", libs: "Servo", inc1: "Servo.h", inc2: "" }
-          - { name: uno-r4-easing, fqbn: "arduino:renesas_uno:minima", core: "arduino:renesas_uno", url: "", libs: "ServoEasing", inc1: "ServoEasing.hpp", inc2: "" }
+          - { name: uno-r4-easing, fqbn: "arduino:renesas_uno:minima", core: "arduino:renesas_uno", url: "", libs: "Servo ServoEasing", inc1: "ServoEasing.hpp", inc2: "" }
           - { name: nano-r4-servo, fqbn: "arduino:renesas_uno:nanor4", core: "arduino:renesas_uno", url: "", libs: "Servo", inc1: "Servo.h", inc2: "" }
           - { name: pico-easing, fqbn: "rp2040:rp2040:rpipico", core: "rp2040:rp2040", url: "https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json", libs: "ServoEasing", inc1: "ServoEasing.hpp", inc2: "" }
           - { name: pico2-easing, fqbn: "rp2040:rp2040:rpipico2", core: "rp2040:rp2040", url: "https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json", libs: "ServoEasing", inc1: "ServoEasing.hpp", inc2: "" }
