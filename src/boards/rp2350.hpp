@@ -5,6 +5,7 @@
 // Servo compatibility notes:
 //   - VarSpeedServo: UNSUPPORTED on RP2350 (AVR-only library)
 //   - Servo / ServoEasing: supported via arduino-pico / RP2040-compatible core
+#define PINSTREAM_BOARD_NO_VARSPEEDSERVO 1
 #define PINSTREAM_BOARD_VERSION "1.4.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
 #define PINSTREAM_BOARD_MINOR_VERSION 4

@@ -2,6 +2,20 @@
 
 Pinstream の主な変更履歴です。主な仕様変更・更新内容を記載しています。
 
+## [Unreleased]
+
+### Added
+- **CI（GitHub Actions）**: ホスト単体テスト、代表ボード×サーボバックエンドの
+  実コアコンパイル、非対応組み合わせ（VarSpeedServo on UNO R4 / ESP32）の
+  意図した失敗確認を自動実行
+- **ボード × サーボライブラリ対応表**を README / USAGE（日英）に追加
+
+### Changed
+- VarSpeedServo 非対応のコンパイルエラーメッセージに推奨代替ライブラリを明記
+  （全5言語）。あわせて `PINSTREAM_BOARD_NO_VARSPEEDSERVO` を ESP32 / RP2040 /
+  RP2350 / Nano R4 / Nano Every（megaAVR未検証のため拒否）の各ボード定義に追加し、
+  非対応組み合わせを全ボードでコンパイル時に拒否するよう統一
+
 ## [1.1.1] - 2026-12-21
 
 ### Fixed

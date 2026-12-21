@@ -6,6 +6,8 @@
 //   - Servo: supported (Arduino megaAVR core)
 //   - VarSpeedServo: UNSUPPORTED / UNVERIFIED (AVR Timer1/Timer3 assumptions; not designed for megaavr)
 //   - ServoEasing: check upstream megaAVR support before release
+// Rejected at compile time until megaAVR support is verified on hardware.
+#define PINSTREAM_BOARD_NO_VARSPEEDSERVO 1
 #define PINSTREAM_BOARD_VERSION "1.4.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
 #define PINSTREAM_BOARD_MINOR_VERSION 4

@@ -1,6 +1,9 @@
 #pragma once
 #include <Arduino.h>
 
+// VarSpeedServo is AVR-only; on Renesas RA4M1 use Servo, ServoEasing or ServoEaser.
+#define PINSTREAM_BOARD_NO_VARSPEEDSERVO 1
+
 #define PINSTREAM_BOARD_VERSION "1.4.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
 #define PINSTREAM_BOARD_MINOR_VERSION 4

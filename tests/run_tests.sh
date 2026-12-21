@@ -157,4 +157,17 @@ check_fail_board "servo_write_speed (VarSpeedServo) on M5Stack Core2" "-DARDUINO
 #include "VarSpeedServo.h"
 int main(){ pinstream::servo_write_speed(servo::d13, 90, 10); return 0; }'
 
+check_fail_board "VarSpeedServo on ESP32" "-DARDUINO_ARCH_ESP32 -DESP32" '#include <Pinstream.h>
+#include "VarSpeedServo.h"
+int main(){ servo::d13 << 90; return 0; }'
+check_fail_board "VarSpeedServo on Pico 2" "-DARDUINO_RASPBERRY_PI_PICO_2 -DARDUINO_ARCH_RP2040" '#include <Pinstream.h>
+#include "VarSpeedServo.h"
+int main(){ servo::d9 << 90; return 0; }'
+check_fail_board "VarSpeedServo on Nano R4" "-DARDUINO_NANO_R4" '#include <Pinstream.h>
+#include "VarSpeedServo.h"
+int main(){ servo::d9 << 90; return 0; }'
+check_fail_board "VarSpeedServo on Nano Every (megaAVR unverified)" "-DARDUINO_AVR_NANO_EVERY -D__AVR_ATmega4809__" '#include <Pinstream.h>
+#include "VarSpeedServo.h"
+int main(){ servo::d9 << 90; return 0; }'
+
 echo "ALL HOST TESTS PASSED!"

@@ -19,6 +19,18 @@ Pinstreamは、Arduino向けに開発した `iostream` ライクな感覚でピ�
 - **状態管理**: `good` / `eof` / `fail` / `bad`、`operator!`、`explicit operator bool()`、`clear()` / `clear_all()`
 - **多言語コンパイル時エラー (`lang/lang.hpp`)**: 英語 (`EN`)、日本語 (`JA`)、フランス語 (`FR`)、タガログ語 (`TL`)、ドイツ語 (`DE`) に対応
 
+## ボード × サーボライブラリ対応表
+
+`servo::` で使えるサーボライブラリはボードにより異なります（実コア・実ライブラリでコンパイル確認した範囲。〇=可、×=不可、△=未確認）。
+
+| ボード | Servo（標準） | VarSpeedServo | ServoEasing | ServoEaser | 代替・備考 |
+|---|---|---|---|---|---|
+| ATmega328P / 32U4 / 2560（Uno/Nano/Leonardo/Mega） | 〇 | 〇 | 〇 | 〇 | 4バックエンド全部可（Unoで確認） |
+| Arduino Nano Every（ATmega4809） | 〇 | × | △ | △ | VarSpeedServoはmegaAVR未検証のためコンパイルエラーで拒否 |
+| ESP32 / M5Stack / M5Stack Core2 | ×（ESP32Servo 〇） | × | 〇（要ESP32Servo） | × | `<ESP32Servo.h>` が標準バックエンドとして使える |
+| RP2040 / RP2350（Pico / Pico 2・2 W） | 〇（コア同梱） | × | 〇 | × | ServoEaserはコア同梱Servoと互換性問題 |
+| Nano R4 / UNO R4（Renesas RA4M1） | 〇 | × | 〇 | 〇 | VarSpeedServoはAVR専用のため拒否 |
+
 ## クイックスタート
 
 ```cpp
