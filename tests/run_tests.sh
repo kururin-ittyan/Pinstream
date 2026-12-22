@@ -106,6 +106,7 @@ NEW_BOARDS=(
   "-DARDUINO_M5STACK_Core2 -DARDUINO_ARCH_ESP32 -DESP32"
   "-DARDUINO_UNOR4_MINIMA"
   "-DARDUINO_UNOR4_WIFI"
+  "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32 -DESP32"
 )
 for board in "${NEW_BOARDS[@]}"; do
   # shellcheck disable=SC2086
@@ -170,4 +171,13 @@ check_fail_board "VarSpeedServo on Nano Every (megaAVR unverified)" "-DARDUINO_A
 #include "VarSpeedServo.h"
 int main(){ servo::d9 << 90; return 0; }'
 
+check_fail_board "XIAO camera pin via any(10)" "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32" '#include <Pinstream.h>
+int main(){ doutput::any(10) << HIGH; return 0; }'
+check_fail_board "XIAO mic pin via any(42)" "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32" '#include <Pinstream.h>
+int main(){ doutput::any(42) << HIGH; return 0; }'
+check_fail_board "VarSpeedServo on XIAO ESP32-S3" "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32" '#include <Pinstream.h>
+#include "VarSpeedServo.h"
+int main(){ servo::d9 << 90; return 0; }'
+
 echo "ALL HOST TESTS PASSED!"
+

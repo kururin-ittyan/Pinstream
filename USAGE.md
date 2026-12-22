@@ -1,4 +1,4 @@
-# Pinstream 使用方法ガイド (v1.1.1)
+# Pinstream 使用方法ガイド (v1.2.0)
 
 ## 1. 導入方法
 
@@ -73,6 +73,7 @@
 |---|---|---|---|---|---|
 | ATmega328P / 32U4 / 2560（Uno/Nano/Leonardo/Mega） | 〇 | 〇 | 〇 | 〇 | 4バックエンド全部可（Unoで確認） |
 | Arduino Nano Every（ATmega4809） | 〇 | × | △ | △ | VarSpeedServoはmegaAVR未検証のためコンパイルエラーで拒否 |
+| XIAO ESP32-S3 (Sense) | ×（ESP32Servo 〇） | × | 〇（要ESP32Servo） | × | ピン名はシルクのD番号（d0-d10 = GPIO1,2,3,4,5,6,43,44,7,8,9）。`any` の実行時番号はGPIO番号（例: `any(7)` はGPIO7=D8）。カメラ/PDMマイクピンは保護（解除は `PINSTREAM_ALLOW_XIAO_INTERNAL`） |
 | ESP32 / M5Stack / M5Stack Core2 | ×（ESP32Servo 〇） | × | 〇（要ESP32Servo） | × | `<ESP32Servo.h>` が標準バックエンドとして使える |
 | RP2040 / RP2350（Pico / Pico 2・2 W） | 〇（コア同梱） | × | 〇 | × | ServoEaserはコア同梱Servoと互換性問題 |
 | Nano R4 / UNO R4（Renesas RA4M1） | 〇 | × | 〇 | 〇 | VarSpeedServoはAVR専用のため拒否 |

@@ -1,4 +1,4 @@
-# Pinstream Usage Guide (v1.1.1)
+# Pinstream Usage Guide (v1.2.0)
 
 ## 1. Installation
 
@@ -74,6 +74,7 @@ Which servo libraries work with `servo::` depends on the board (compile-verified
 |---|---|---|---|---|---|
 | ATmega328P / 32U4 / 2560 (Uno/Nano/Leonardo/Mega) | yes | yes | yes | yes | All four backends (verified on Uno) |
 | Arduino Nano Every (ATmega4809) | yes | no | ? | ? | VarSpeedServo rejected: megaAVR support unverified |
+| XIAO ESP32-S3 (Sense) | no (ESP32Servo: yes) | no | yes (needs ESP32Servo) | no | Pin names follow silk D numbers (d0-d10 = GPIO1,2,3,4,5,6,43,44,7,8,9); `any` runtime numbers are GPIO numbers (e.g. `any(7)` is GPIO7 = D8). Camera/PDM mic pins are protected (override: `PINSTREAM_ALLOW_XIAO_INTERNAL`) |
 | ESP32 / M5Stack / M5Stack Core2 | no (ESP32Servo: yes) | no | yes (needs ESP32Servo) | no | `<ESP32Servo.h>` works as the standard backend |
 | RP2040 / RP2350 (Pico / Pico 2 & 2 W) | yes (core-bundled) | no | yes | no | ServoEaser incompatible with core-bundled Servo |
 | Nano R4 / UNO R4 (Renesas RA4M1) | yes | no | yes | yes | VarSpeedServo is AVR-only, rejected |

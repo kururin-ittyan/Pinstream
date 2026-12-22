@@ -52,8 +52,8 @@ struct TestIcs35 {
 int main() {
     // Version check
     assert(PINSTREAM_MAJOR_VERSION == 1);
-    assert(PINSTREAM_MINOR_VERSION == 1);
-    assert(PINSTREAM_PATCH_VERSION == 1);
+    assert(PINSTREAM_MINOR_VERSION == 2);
+    assert(PINSTREAM_PATCH_VERSION == 0);
 
     // 1. tie() group I/O and array bounds
     doutput::t<4, 5>() << HIGH;
