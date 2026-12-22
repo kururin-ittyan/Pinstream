@@ -2,8 +2,8 @@
 
 Pinstreamは、Arduino向けに開発した `iostream` ライクな感覚でピン入出力やログ出力を行えるC++11ヘッダオンリーライブラリです。
 
-- **現行バージョン**: `1.1.1`（ボード定義: `1.4.0` / 言語定義: `1.1.0`）
-- **対応ボード**: ATmega328P (Uno/Nano)、ATmega32U4 (Leonardo/Micro)、ATmega2560 (Mega)、Arduino Nano Every (ATmega4809)、ESP32、M5Stack (Core/Basic/Fire)、M5Stack Core2、RP2040 (Raspberry Pi Pico)、RP2350 (Raspberry Pi Pico 2/2 W)、Arduino Nano R4 / UNO R4 Minima・WiFi (Renesas RA4M1)
+- **現行バージョン**: `1.2.0`（ボード定義: `1.4.0` / 言語定義: `1.1.0`）
+- **対応ボード**: ATmega328P (Uno/Nano)、ATmega32U4 (Leonardo/Micro)、ATmega2560 (Mega)、Arduino Nano Every (ATmega4809)、ESP32、XIAO ESP32-S3 (Sense)、M5Stack (Core/Basic/Fire)、M5Stack Core2、RP2040 (Raspberry Pi Pico)、RP2350 (Raspberry Pi Pico 2/2 W)、Arduino Nano R4 / UNO R4 Minima・WiFi (Renesas RA4M1)
 - **ライセンス**: [Pinstream Low Copyright Custom License v2.3 またはそれ以降のバージョン（or any later version）](LICENSE)（[English Reference](LICENSE_EN.md)）
 - **English**: [README_en.md](README_en.md) / [USAGE_en.md](USAGE_en.md)
 
@@ -27,6 +27,7 @@ Pinstreamは、Arduino向けに開発した `iostream` ライクな感覚でピ�
 |---|---|---|---|---|---|
 | ATmega328P / 32U4 / 2560（Uno/Nano/Leonardo/Mega） | 〇 | 〇 | 〇 | 〇 | 4バックエンド全部可（Unoで確認） |
 | Arduino Nano Every（ATmega4809） | 〇 | × | △ | △ | VarSpeedServoはmegaAVR未検証のためコンパイルエラーで拒否 |
+| XIAO ESP32-S3 (Sense) | ×（ESP32Servo 〇） | × | 〇（要ESP32Servo） | × | ピン名はシルクのD番号（d0-d10）。`any` の実行時番号はGPIO番号 |
 | ESP32 / M5Stack / M5Stack Core2 | ×（ESP32Servo 〇） | × | 〇（要ESP32Servo） | × | `<ESP32Servo.h>` が標準バックエンドとして使える |
 | RP2040 / RP2350（Pico / Pico 2・2 W） | 〇（コア同梱） | × | 〇 | × | ServoEaserはコア同梱Servoと互換性問題 |
 | Nano R4 / UNO R4（Renesas RA4M1） | 〇 | × | 〇 | 〇 | VarSpeedServoはAVR専用のため拒否 |
@@ -54,7 +55,7 @@ void loop() {
 }
 ```
 
-## 検証状況（1.1.1）
+## 検証状況（1.2.0）
 
 - **ホスト環境単体テスト（PASS）**: `tests/run_tests.sh` により、全13ボード構成（既存6＋新規7）・`-std=c++11 -pedantic-errors -Wall -Wextra -Werror`・`Usesmode=0/1`・`map_range`・pinModeキャッシュ・ESP32/M5内部ピン/Pico 2 W無線ピン拒否・VarSpeedServo非対応ボード拒否・マルチサーボ4バックエンド・ICS 3.5/3.6 モック動作を確認済みです。
 - **実コアコンパイル確認済み**: 新規ボード（Arduino Nano Every / Raspberry Pi Pico 2・2 W / Arduino UNO R4 Minima・WiFi / M5Stack Core・Fire・Core2）は、期待するボード定義が選択されることをガード付きで確認し、実 Arduino Core でコンパイル成功を確認済みです。既存ボードも Arduino Uno / Mega（AVR）・ESP32・Raspberry Pi Pico（RP2040）・Arduino Nano R4 で実コアコンパイル確認済みです。

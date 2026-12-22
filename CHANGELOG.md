@@ -2,7 +2,15 @@
 
 Pinstream の主な変更履歴です。主な仕様変更・更新内容を記載しています。
 
-## [Unreleased]
+## [1.2.0] - 2026-12-22
+
+### Added
+- **XIAO ESP32-S3 / XIAO ESP32-S3 Sense 対応**: 専用ボード定義
+  `xiao_esp32s3.hpp`。ピン名はシルクのD番号（d0-d10 = GPIO1,2,3,4,5,6,43,44,7,8,9、
+  a0-a5/a8-a10）。`any` の実行時番号はGPIO番号。Senseのカメラ
+  （GPIO10-18,38,39,40,47,48）・PDMマイク（GPIO41,42）ピンは保護
+  （解除は `PINSTREAM_ALLOW_XIAO_INTERNAL`）。SD共用D8-D10とLED/CS
+  （GPIO21）はブロックしない
 
 ### Added
 - **CI（GitHub Actions）**: ホスト単体テスト、代表ボード×サーボバックエンドの

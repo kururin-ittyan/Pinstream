@@ -2,8 +2,8 @@
 
 Pinstream is a C++11 header-only library for Arduino that provides `iostream`-style operators for pin I/O, servo control, and logging.
 
-- **Current Version**: `1.1.1` (Board definitions: `1.4.0` / Language definitions: `1.1.0`)
-- **Supported Boards**: ATmega328P (Uno/Nano), ATmega32U4 (Leonardo/Micro), ATmega2560 (Mega), Arduino Nano Every (ATmega4809), ESP32, M5Stack (Core/Basic/Fire), M5Stack Core2, RP2040 (Raspberry Pi Pico), RP2350 (Raspberry Pi Pico 2/2 W), Arduino Nano R4 / UNO R4 Minima & WiFi (Renesas RA4M1)
+- **Current Version**: `1.2.0` (Board definitions: `1.4.0` / Language definitions: `1.1.0`)
+- **Supported Boards**: ATmega328P (Uno/Nano), ATmega32U4 (Leonardo/Micro), ATmega2560 (Mega), Arduino Nano Every (ATmega4809), ESP32, XIAO ESP32-S3 (Sense), M5Stack (Core/Basic/Fire), M5Stack Core2, RP2040 (Raspberry Pi Pico), RP2350 (Raspberry Pi Pico 2/2 W), Arduino Nano R4 / UNO R4 Minima & WiFi (Renesas RA4M1)
 - **License**: [Pinstream Low Copyright Custom License v2.3 or any later version](LICENSE) ([English reference translation](LICENSE_EN.md); the Japanese version always prevails)
 - **Japanese README**: [README.md](README.md)
 
@@ -27,6 +27,7 @@ Which servo libraries work with `servo::` depends on the board (compile-verified
 |---|---|---|---|---|---|
 | ATmega328P / 32U4 / 2560 (Uno/Nano/Leonardo/Mega) | yes | yes | yes | yes | All four backends (verified on Uno) |
 | Arduino Nano Every (ATmega4809) | yes | no | ? | ? | VarSpeedServo rejected: megaAVR support unverified |
+| XIAO ESP32-S3 (Sense) | no (ESP32Servo: yes) | no | yes (needs ESP32Servo) | no | Pin names follow silk D numbers (d0-d10); `any` runtime numbers are GPIO numbers |
 | ESP32 / M5Stack / M5Stack Core2 | no (ESP32Servo: yes) | no | yes (needs ESP32Servo) | no | `<ESP32Servo.h>` works as the standard backend |
 | RP2040 / RP2350 (Pico / Pico 2 & 2 W) | yes (core-bundled) | no | yes | no | ServoEaser incompatible with core-bundled Servo |
 | Nano R4 / UNO R4 (Renesas RA4M1) | yes | no | yes | yes | VarSpeedServo is AVR-only, rejected |
@@ -54,7 +55,7 @@ void loop() {
 }
 ```
 
-## Verification Status (1.1.1)
+## Verification Status (1.2.0)
 
 - **Host Unit Tests (PASS)**: Verified via `tests/run_tests.sh` across all 13 board configurations (6 existing + 7 new) with `-std=c++11 -pedantic-errors -Wall -Wextra -Werror`, `Usesmode=0/1`, `map_range` integer arithmetic, pinMode cache, ESP32/M5-internal/Pico 2 W wireless pin rejection, VarSpeedServo unsupported-board rejection, multi-servo 4 backends, and ICS 3.5/3.6 mock behavior.
 - **Real-core compile verified**: The new boards (Arduino Nano Every / Raspberry Pi Pico 2 & 2 W / Arduino UNO R4 Minima & WiFi / M5Stack Core, Fire & Core2) compile with their real Arduino cores, with a guard confirming the intended board definition is selected. Existing boards are likewise compile-verified on real cores: Arduino Uno / Mega (AVR), ESP32, Raspberry Pi Pico (RP2040), and Arduino Nano R4.

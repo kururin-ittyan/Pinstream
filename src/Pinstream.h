@@ -32,6 +32,8 @@
     #include "boards/m5stack_core2.hpp"
 #elif defined(ARDUINO_M5STACK_CORE) || defined(ARDUINO_M5Stack_Core_ESP32) || defined(ARDUINO_M5STACK_FIRE)
     #include "boards/m5stack.hpp"
+#elif defined(ARDUINO_XIAO_ESP32S3)
+    #include "boards/xiao_esp32s3.hpp"
 #elif defined(ARDUINO_ARCH_ESP32)||defined(ESP32)
     #include "boards/esp32.hpp"
 #elif defined(ARDUINO_RASPBERRY_PI_PICO_2W) || defined(ARDUINO_RASPBERRY_PI_PICO_2) || defined(PICO_RP2350)
@@ -70,10 +72,10 @@
     #error "Pinstream: Usesmode must be 0 or 1"
 #endif
 
-#define PINSTREAM_VERSION "1.1.1"
+#define PINSTREAM_VERSION "1.2.0"
 #define PINSTREAM_MAJOR_VERSION 1
-#define PINSTREAM_MINOR_VERSION 1
-#define PINSTREAM_PATCH_VERSION 1
+#define PINSTREAM_MINOR_VERSION 2
+#define PINSTREAM_PATCH_VERSION 0
 
 class Servo;
 class ServoEasing;
