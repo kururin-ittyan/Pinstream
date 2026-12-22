@@ -15,15 +15,15 @@
 //   Port A (32, 33) and GPIOs 13, 14, 19, 25, 26, 27 are free by default.
 #define PINSTREAM_BOARD_NO_VARSPEEDSERVO 1
 
-#define PINSTREAM_BOARD_VERSION "1.4.0"
+#define PINSTREAM_BOARD_VERSION "1.5.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
-#define PINSTREAM_BOARD_MINOR_VERSION 4
+#define PINSTREAM_BOARD_MINOR_VERSION 5
 #define PINSTREAM_BOARD_PATCH_VERSION 0
 #define PINSTREAM_BOARD_NAME "M5Stack Core2"
 
-#define PINSTREAM_boardm5stackcore2_VERSION "1.4.0"
+#define PINSTREAM_boardm5stackcore2_VERSION "1.5.0"
 #define PINSTREAM_boardm5stackcore2_MAJOR_VERSION 1
-#define PINSTREAM_boardm5stackcore2_MINOR_VERSION 4
+#define PINSTREAM_boardm5stackcore2_MINOR_VERSION 5
 #define PINSTREAM_boardm5stackcore2_PATCH_VERSION 0
 #define PINSTREAM_boardm5stackcore2_NAME "M5Stack Core2"
 
@@ -127,4 +127,26 @@ constexpr pinstream::defaultmode<39>d39;
   #define PINSTREAM_PIN_VALID(pin) ((pin)>=0&&(pin)<=39&&!((pin)>=6&&(pin)<=11)&&(pin)!=20&&(pin)!=24&&!((pin)>=28&&(pin)<=31))
 #else
   #define PINSTREAM_PIN_VALID(pin) ((pin)>=0&&(pin)<=39&&!((pin)>=6&&(pin)<=11)&&(pin)!=20&&(pin)!=24&&!((pin)>=28&&(pin)<=31)&&!PINSTREAM_M5_CORE2_INTERNAL_PIN(pin))
+#endif
+
+// Default bus pins for PINSTREAM_RESERVE_I2C / PINSTREAM_RESERVE_SPI
+// (m5stack_core2 variant defaults (external I2C Grove; internal I2C 21/22 is protected separately)). Override any of these before including Pinstream.h if your
+// board or bus wiring differs (e.g. Wirestream on non-default pins).
+#ifndef PINSTREAM_I2C_SDA_PIN
+#define PINSTREAM_I2C_SDA_PIN 32
+#endif
+#ifndef PINSTREAM_I2C_SCL_PIN
+#define PINSTREAM_I2C_SCL_PIN 33
+#endif
+#ifndef PINSTREAM_SPI_SCK_PIN
+#define PINSTREAM_SPI_SCK_PIN 18
+#endif
+#ifndef PINSTREAM_SPI_MISO_PIN
+#define PINSTREAM_SPI_MISO_PIN 38
+#endif
+#ifndef PINSTREAM_SPI_MOSI_PIN
+#define PINSTREAM_SPI_MOSI_PIN 23
+#endif
+#ifndef PINSTREAM_SPI_SS_PIN
+#define PINSTREAM_SPI_SS_PIN 5
 #endif

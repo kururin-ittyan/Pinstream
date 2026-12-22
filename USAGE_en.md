@@ -1,4 +1,4 @@
-# Pinstream Usage Guide (v1.2.0)
+# Pinstream Usage Guide (v1.3.0)
 
 ## 1. Installation
 
@@ -75,6 +75,7 @@ Which servo libraries work with `servo::` depends on the board (compile-verified
 | ATmega328P / 32U4 / 2560 (Uno/Nano/Leonardo/Mega) | yes | yes | yes | yes | All four backends (verified on Uno) |
 | Arduino Nano Every (ATmega4809) | yes | no | ? | ? | VarSpeedServo rejected: megaAVR support unverified |
 | XIAO ESP32-S3 (Sense) | no (ESP32Servo: yes) | no | yes (needs ESP32Servo) | no | Pin names follow silk D numbers (d0-d10 = GPIO1,2,3,4,5,6,43,44,7,8,9); `any` runtime numbers are GPIO numbers (e.g. `any(7)` is GPIO7 = D8). Camera/PDM mic pins are protected (override: `PINSTREAM_ALLOW_XIAO_INTERNAL`) |
+| ESP32-P4 | no (ESP32Servo: yes) | no | yes (needs ESP32Servo) | no | d0-d54 = GPIO0-54, a0-a7 = GPIO16-23, a8-a13 = GPIO49-54; detected via `CONFIG_IDF_TARGET_ESP32P4` before the generic ESP32 definition |
 | ESP32 / M5Stack / M5Stack Core2 | no (ESP32Servo: yes) | no | yes (needs ESP32Servo) | no | `<ESP32Servo.h>` works as the standard backend |
 | RP2040 / RP2350 (Pico / Pico 2 & 2 W) | yes (core-bundled) | no | yes | no | ServoEaser incompatible with core-bundled Servo |
 | Nano R4 / UNO R4 (Renesas RA4M1) | yes | no | yes | yes | VarSpeedServo is AVR-only, rejected |
@@ -154,9 +155,9 @@ input::a0 >> pinstream::transform([](int v) { return v * 2; }) >> doubled;
 
 ---
 
-## 4. Bulk Operations (`any`)
+## 4. Bulk Operations (`any`) and Runtime Pins (`any(pin)`)
 
-Read into an array or write an array/scalar across pins in pin-number order (ADC-only pins are safely skipped).
+Read into an array or write an array/scalar across pins in pin-number order (ADC-only and reserved pins are safely skipped).
 
 ```cpp
 int all_pins[TOTAL_PIN_NUM] = {};
@@ -165,14 +166,40 @@ dinput::any >> all_pins;
 int pattern[4] = {HIGH, LOW, HIGH, LOW};
 doutput::any << pattern;
 
-bits::any << LOW; // Drive all output-capable pins LOW
+bits::any << LOW; // Drive all output-capable pins LOW (reserved pins skipped)
 ```
+
+### 4.1 Runtime pins `any(pin)` (1.3.0+)
+
+Use `any(pin)` when the pin number is chosen at runtime. The number is
+the board pin number (GPIO number on ESP32 / XIAO ESP32-S3 / ESP32-P4;
+e.g. on XIAO `doutput::any(7)` is GPIO7 = silk D8).
+
+```cpp
+uint8_t pin = 13;
+doutput::any(pin) << HIGH;
+int v = 0;
+dinput::any(pin) >> v;
+pwm::any(pin) << 128;
+if (!doutput::any(pin)) { /* fail: invalid/protected/reserved pin */ }
+pinstream::clear(doutput::any(pin));
+```
+
+- Invalid, protected (e.g. XIAO camera) and reserved pins set
+  `state::fail` and never touch the hardware (sticky; `clear()` does
+  not make a reserved/protected pin usable).
+- `input::any(pin)` uses `analogRead` on analog pins, `digitalRead`
+  otherwise; `output::any(pin)` uses `analogWrite` on analog pins
+  (same rules as compile-time pins).
+- `servo::any(pin)` is not supported (servo holders are per
+  compile-time pin); use Servostream for runtime-selected servos.
+- Only instantiated when used, so unused code pays no RAM/Flash.
 
 ---
 
 ## 5. Log Streams (`clog` / `cerr` / `logstream` / `erasedlogger`)
 
-Works with `Serial`, `Wire` (I2C), `HardwareSerial` (UART), `SPI` wrappers, or any object providing `write(const char*, size_t)` or `write(const uint8_t*, size_t)`.
+Works with byte-stream sinks such as `Serial` and `HardwareSerial` (UART), or any object providing `write(const char*, size_t)` or `write(const uint8_t*, size_t)`. `clog` performs no I2C/SPI transaction (`beginTransmission()` etc.); use Wirestream for I2C communication and each driver's transport for SPI.
 
 ### Option A: Non-pointer template (`logstream`)
 
@@ -183,8 +210,8 @@ auto my_log = pinstream::make_clog(Serial);
 my_log << "temp=" << 25.5 << " ok=" << true << pinstream::endl;
 
 // Instantiate explicitly for any writer type
-pinstream::logstream<TwoWire> i2c_log(Wire);
-i2c_log << "MSG" << pinstream::flush;
+pinstream::logstream<HardwareSerial> uart_log(Serial1);
+uart_log << "MSG" << pinstream::flush;
 ```
 
 ### Option B: Type-erased pointer (`erasedlogger` / `pinstream::clog` & `pinstream::cerr`)
@@ -251,6 +278,7 @@ doutput::d4 << HIGH;            // pinMode(4, OUTPUT) is re-issued
 - **ATmega328P**: `A6` and `A7` are ADC-only. Using them for digital I/O or PWM triggers a compile-time error.
 - **ATmega32U4**: `A0`–`A5` map to pins 18–23; PWM pins are `3, 5, 6, 9, 10, 11, 13`.
 - **ESP32**: Flash-connected GPIOs `6`–`11` and input-only ADC pins `34`–`39` are excluded from PWM/output.
+- **ESP32-P4**: d0–d54 = GPIO0–54, a0–a7 = GPIO16–23 (ADC1), a8–a13 = GPIO49–54 (ADC2). No input-only pins; every GPIO is PWM-capable (LEDC, 8 channels). Flash/PSRAM/MIPI CSI/DSI/HS USB use dedicated pins and consume no GPIO. Caution pins: strapping GPIO34–38 (37/38 double as UART0), USB GPIO24–27, and the 32.768kHz crystal GPIO0/1 (valid, but reserve them when your board wiring requires). Default bus pins follow the ESP32P4 Dev Module (Function-EV-Board class: SDA=7, SCL=8, SCK=36, MISO=33, MOSI=32, SS=26); override `PINSTREAM_I2C_SDA_PIN` etc. on other boards (e.g. Adafruit Metro ESP32-P4: SDA=33, SCL=32). Board-specific wiring (Ethernet/SDMMC/ESP-Hosted) is not hard-coded in the generic definition; protect it with the reservation predicate.
 - **RP2040**: GPIOs `0`–`29` support PWM; `26`–`29` (`A0`–`A3`) support analog input.
 - **Arduino Nano R4**: All 22 exposed pins (`D0`–`D13` and `A0`–`A7`) support digital I/O; PWM is supported on `3, 5, 6, 9, 10, 11`; `A0`–`A7` support analog input (`A0` also includes a 12-bit DAC).
 - **Arduino Nano Every**: `D0`–`D13` and `A0`–`A7` (22 pins); PWM on `3, 5, 6, 9, 10`; `A0`–`A7` support analog input.
@@ -285,3 +313,42 @@ void loop() {
 ```
 
 For non-pointer usage, use `auto bus = pinstream::make_kondo(krs); bus[0] << 7500;`.
+
+---
+
+## 9. Stream Series Combination and Pin Reservation (1.3.0+)
+
+Pinstream is the foundation (pin I/O) and does not depend on
+Wirestream / IMUstream / Servostream / Camerastream (no `depends=`,
+no sensor tables). When combining them, reserve the pins owned by the
+bus side so Pinstream never stomps on them.
+
+```cpp
+#define PINSTREAM_RESERVE_I2C    // Wirestream / IMUstream / Servostream (PCA9685) / Camerastream SCCB
+#define PINSTREAM_RESERVE_SPI    // Camerastream ArduChip etc.
+#define PINSTREAM_RESERVE_CS_PIN 10  // optional: a single CS pin such as ArduChip CS
+#include "Pinstream.h"
+```
+
+- Using a reserved pin as a compile-time pin (`doutput::d21` etc.) is a
+  compile error (diagnostics in 5 languages). Bulk `any` operations
+  skip reserved pins automatically. Runtime `any(pin)` sets `fail`
+  and never touches the hardware.
+- Default bus pins are the board definition's `PINSTREAM_I2C_SDA_PIN` /
+  `PINSTREAM_I2C_SCL_PIN` / `PINSTREAM_SPI_SCK_PIN` /
+  `PINSTREAM_SPI_MISO_PIN` / `PINSTREAM_SPI_MOSI_PIN` /
+  `PINSTREAM_SPI_SS_PIN`. Override them before the include when your
+  board or wiring differs (e.g. Wirestream on non-default pins).
+- To protect arbitrary pins, define a predicate:
+  `#define PINSTREAM_RESERVED_PIN(pin) ((pin)==4||(pin)==5)`
+  (e.g. ESP32-P4 Ethernet/SDMMC/ESP-Hosted wiring, strapping pins).
+- With no reservation defined, behavior is unchanged and the RAM/Flash
+  cost is zero. `PINSTREAM_ALLOW_RESERVED_PIN` disables only the
+  compile-time rejection (bulk/runtime skipping and fail remain).
+- Boundaries: immediate single-servo writes are `servo::`; motion,
+  sequences and PCA9685 are Servostream (never write the same pin from
+  both). I2C communication is Wirestream (`clog` performs no I2C
+  transaction). Feeding IMU/camera statistics to Pinstream PWM/LED
+  output is the natural combination. Example:
+  `examples/StreamBusReserve/StreamBusReserve.ino` (compiles with
+  Pinstream alone).

@@ -2,6 +2,47 @@
 
 Pinstream の主な変更履歴です。主な仕様変更・更新内容を記載しています。
 
+## [1.3.0] - 2026-12-23
+
+### Added
+- **ESP32-P4 対応**: 汎用SoCボード定義 `esp32p4.hpp`（d0-d54=GPIO0-54、
+  a0-a7=GPIO16-23、a8-a13=GPIO49-54、全GPIO PWM対応、入力専用ピンなし）。
+  判定は `CONFIG_IDF_TARGET_ESP32P4` で汎用ESP32定義より前に行い、全P4ボードを拾う。
+  従来は汎用 `esp32.hpp`（MAX_PIN_NUM 39）にフォールバックしGPIO40-54が使えなかった
+- **ピン予約（Streamシリーズ併用）**: include前の `PINSTREAM_RESERVE_I2C` /
+  `PINSTREAM_RESERVE_SPI` / `PINSTREAM_RESERVE_CS_PIN n` /
+  `PINSTREAM_RESERVED_PIN(pin)` 述語で、Wirestream / IMUstream /
+  Servostream（PCA9685）/ Camerastream（ArduChip SPI+CS、SCCB）のバスピンを保護。
+  コンパイル時ピンはコンパイルエラー、一括 `any` は自動スキップ、実行時
+  `any(pin)` は `fail` でハードウェアを触らない。未使用時RAM/Flash追加0。
+  既定バスピンは各ボード定義の `PINSTREAM_I2C_SDA_PIN` 等で上書き可能。
+  Pinstream側の依存追加はなし（`depends=`なし維持）
+- **実行時ピン `any(pin)`**: `doutput::any(pin) << HIGH;` 等を実装。
+  従来USAGEに記載がありながら未実装だった（`any(7)` が呼び出せなかった）問題の修正。
+  無効・保護・予約ピンは sticky `fail`。`servo::any(pin)` は非対応
+  （実行時選択サーボはServostream）
+- 併用例 `examples/StreamBusReserve/`（Pinstream単体でコンパイル可能）、
+  README/USAGE（日英）にStreamシリーズ節（責務境界・予約の使い方）を追加
+- ホストテストにESP32-P4構成・予約/実行時anyケース・拒否ケースを追加。
+  CIにESP32-P4コンパイル（判定ガード付き）・予約拒否・VarSpeedServo拒否を追加
+
+### Changed
+- ボード定義バージョンを `1.5.0`、言語定義を `1.2.0`（予約ピン診断を5言語追加）に更新
+- ライセンス表記を本体に合わせて v2.4 に統一（README日英・`src/Pinstream.h`。
+  ライセンス本体は変更なし）
+- `clog` の説明を実態に合わせて修正: I2C/SPIトランザクションは行わないため、
+  I2C通信はWirestream、SPIは各ドライバの輸送が担当
+
+### Removed
+- ルート直下の旧 `Pinstream.h`（1.0.0複製）を削除。本体は `src/Pinstream.h`。
+  旧版が必要な場合は過去タグを参照
+
+### Verification
+- ホストテスト全通過（ESP32-P4・予約・実行時any含む）
+- 実コアコンパイル: ESP32-P4（esp32コア4.0.0、判定ガード付き）、XIAO ESP32-S3、
+  Arduino Nano/Uno。ESP32Servo / ServoEasing on ESP32-P4も実コンパイル成功
+- 実機動作は未確認（全ボード）
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

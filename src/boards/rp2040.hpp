@@ -4,15 +4,15 @@
 // VarSpeedServo is AVR-only; on RP2040 use Servo or ServoEasing.
 #define PINSTREAM_BOARD_NO_VARSPEEDSERVO 1
 
-#define PINSTREAM_BOARD_VERSION "1.4.0"
+#define PINSTREAM_BOARD_VERSION "1.5.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
-#define PINSTREAM_BOARD_MINOR_VERSION 4
+#define PINSTREAM_BOARD_MINOR_VERSION 5
 #define PINSTREAM_BOARD_PATCH_VERSION 0
 #define PINSTREAM_BOARD_NAME "RP2040"
 
-#define PINSTREAM_boardrp2040_VERSION "1.4.0"
+#define PINSTREAM_boardrp2040_VERSION "1.5.0"
 #define PINSTREAM_boardrp2040_MAJOR_VERSION 1
-#define PINSTREAM_boardrp2040_MINOR_VERSION 4
+#define PINSTREAM_boardrp2040_MINOR_VERSION 5
 #define PINSTREAM_boardrp2040_PATCH_VERSION 0
 #define PINSTREAM_boardrp2040_NAME "RP2040"
 
@@ -99,3 +99,25 @@ constexpr pinstream::defaultmode<A3>a3;
 #define adc_only(pin) (false)
 
 #define PINSTREAM_PIN_VALID(pin) ((pin)>=0&&(pin)<=29)
+
+// Default bus pins for PINSTREAM_RESERVE_I2C / PINSTREAM_RESERVE_SPI
+// (Pico I2C0/SPI0 defaults). Override any of these before including Pinstream.h if your
+// board or bus wiring differs (e.g. Wirestream on non-default pins).
+#ifndef PINSTREAM_I2C_SDA_PIN
+#define PINSTREAM_I2C_SDA_PIN 4
+#endif
+#ifndef PINSTREAM_I2C_SCL_PIN
+#define PINSTREAM_I2C_SCL_PIN 5
+#endif
+#ifndef PINSTREAM_SPI_SCK_PIN
+#define PINSTREAM_SPI_SCK_PIN 18
+#endif
+#ifndef PINSTREAM_SPI_MISO_PIN
+#define PINSTREAM_SPI_MISO_PIN 16
+#endif
+#ifndef PINSTREAM_SPI_MOSI_PIN
+#define PINSTREAM_SPI_MOSI_PIN 19
+#endif
+#ifndef PINSTREAM_SPI_SS_PIN
+#define PINSTREAM_SPI_SS_PIN 17
+#endif

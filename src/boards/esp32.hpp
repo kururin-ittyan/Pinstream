@@ -4,15 +4,15 @@
 // VarSpeedServo is AVR-only; on ESP32 use ESP32Servo or ServoEasing.
 #define PINSTREAM_BOARD_NO_VARSPEEDSERVO 1
 
-#define PINSTREAM_BOARD_VERSION "1.4.0"
+#define PINSTREAM_BOARD_VERSION "1.5.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
-#define PINSTREAM_BOARD_MINOR_VERSION 4
+#define PINSTREAM_BOARD_MINOR_VERSION 5
 #define PINSTREAM_BOARD_PATCH_VERSION 0
 #define PINSTREAM_BOARD_NAME "ESP32"
 
-#define PINSTREAM_boardesp32_VERSION "1.4.0"
+#define PINSTREAM_boardesp32_VERSION "1.5.0"
 #define PINSTREAM_boardesp32_MAJOR_VERSION 1
-#define PINSTREAM_boardesp32_MINOR_VERSION 4
+#define PINSTREAM_boardesp32_MINOR_VERSION 5
 #define PINSTREAM_boardesp32_PATCH_VERSION 0
 #define PINSTREAM_boardesp32_NAME "ESP32"
 
@@ -111,3 +111,25 @@ constexpr pinstream::defaultmode<39>d39;
 #define adc_only(pin) ((pin)>=34&&(pin)<=39)
 
 #define PINSTREAM_PIN_VALID(pin) ((pin)>=0&&(pin)<=39&&!((pin)>=6&&(pin)<=11)&&(pin)!=20&&(pin)!=24&&!((pin)>=28&&(pin)<=31))
+
+// Default bus pins for PINSTREAM_RESERVE_I2C / PINSTREAM_RESERVE_SPI
+// (arduino-esp32 esp32 variant defaults). Override any of these before including Pinstream.h if your
+// board or bus wiring differs (e.g. Wirestream on non-default pins).
+#ifndef PINSTREAM_I2C_SDA_PIN
+#define PINSTREAM_I2C_SDA_PIN 21
+#endif
+#ifndef PINSTREAM_I2C_SCL_PIN
+#define PINSTREAM_I2C_SCL_PIN 22
+#endif
+#ifndef PINSTREAM_SPI_SCK_PIN
+#define PINSTREAM_SPI_SCK_PIN 18
+#endif
+#ifndef PINSTREAM_SPI_MISO_PIN
+#define PINSTREAM_SPI_MISO_PIN 19
+#endif
+#ifndef PINSTREAM_SPI_MOSI_PIN
+#define PINSTREAM_SPI_MOSI_PIN 23
+#endif
+#ifndef PINSTREAM_SPI_SS_PIN
+#define PINSTREAM_SPI_SS_PIN 5
+#endif

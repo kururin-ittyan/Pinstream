@@ -1,8 +1,8 @@
 #pragma once
 
-#define PINSTREAM_LANG_VERSION "1.1.0"
+#define PINSTREAM_LANG_VERSION "1.2.0"
 #define PINSTREAM_LANG_MAJOR_VERSION 1
-#define PINSTREAM_LANG_MINOR_VERSION 1
+#define PINSTREAM_LANG_MINOR_VERSION 2
 #define PINSTREAM_LANG_PATCH_VERSION 0
 
 // Language selection: define one of
@@ -36,6 +36,7 @@
     #define PINSTREAM_MSG_BULK_NOT_ALLOWED "Pinstream: このモードでは一括出力は許可されていません"
     #define PINSTREAM_MSG_ICS_ID_OUT_OF_RANGE "Pinstream: ICSサーボIDは0〜31の範囲で指定してください"
     #define PINSTREAM_MSG_TIE_SIZE_MISMATCH "Pinstream: tie()のピン数と配列サイズが一致しません"
+    #define PINSTREAM_MSG_PIN_RESERVED "Pinstream: このピンは予約されています（PINSTREAM_RESERVE_I2C / _SPI / _CS_PIN / PINSTREAM_RESERVED_PIN）。バス側（Wirestream/IMUstream/Servostream/Camerastream等）と競合するため使えません"
 #elif defined(PINSTREAM_LANG_FR)
     #define PINSTREAM_MSG_PIN_OUT_OF_RANGE "Pinstream: numero de broche hors limites"
     #define PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT "Pinstream: une broche ADC uniquement ne peut pas etre une entree numerique"
@@ -54,6 +55,7 @@
     #define PINSTREAM_MSG_BULK_NOT_ALLOWED "Pinstream: la sortie groupee n'est pas autorisee pour ce mode"
     #define PINSTREAM_MSG_ICS_ID_OUT_OF_RANGE "Pinstream: l'ID du servo ICS doit etre compris entre 0 et 31"
     #define PINSTREAM_MSG_TIE_SIZE_MISMATCH "Pinstream: la taille du tableau doit correspondre au nombre de broches de tie()"
+    #define PINSTREAM_MSG_PIN_RESERVED "Pinstream: broche reservee (PINSTREAM_RESERVE_I2C / _SPI / _CS_PIN / PINSTREAM_RESERVED_PIN); elle appartient a un bus (Wirestream/IMUstream/Servostream/Camerastream)"
 #elif defined(PINSTREAM_LANG_TL)
     #define PINSTREAM_MSG_PIN_OUT_OF_RANGE "Pinstream: lampas sa saklaw ang numero ng pin"
     #define PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT "Pinstream: hindi maaaring gawing digital input ang pin na para sa ADC lamang"
@@ -72,6 +74,7 @@
     #define PINSTREAM_MSG_BULK_NOT_ALLOWED "Pinstream: hindi pinapayagan ang sabayang output para sa mode na ito"
     #define PINSTREAM_MSG_ICS_ID_OUT_OF_RANGE "Pinstream: ang ICS servo ID ay dapat nasa pagitan ng 0 at 31"
     #define PINSTREAM_MSG_TIE_SIZE_MISMATCH "Pinstream: dapat tumugma ang laki ng array sa bilang ng pin sa tie()"
+    #define PINSTREAM_MSG_PIN_RESERVED "Pinstream: naka-reserve ang pin na ito (PINSTREAM_RESERVE_I2C / _SPI / _CS_PIN / PINSTREAM_RESERVED_PIN); pag-aari ito ng bus (Wirestream/IMUstream/Servostream/Camerastream)"
 #elif defined(PINSTREAM_LANG_DE)
     #define PINSTREAM_MSG_PIN_OUT_OF_RANGE "Pinstream: Pin-Nummer ausserhalb des gueltigen Bereichs"
     #define PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT "Pinstream: Ein reiner ADC-Pin kann kein digitaler Eingang sein"
@@ -90,6 +93,7 @@
     #define PINSTREAM_MSG_BULK_NOT_ALLOWED "Pinstream: Sammelausgabe ist fuer diesen Modus nicht zulaessig"
     #define PINSTREAM_MSG_ICS_ID_OUT_OF_RANGE "Pinstream: Die ICS-Servo-ID muss zwischen 0 und 31 liegen"
     #define PINSTREAM_MSG_TIE_SIZE_MISMATCH "Pinstream: Die Array-Groesse muss der Pin-Anzahl von tie() entsprechen"
+    #define PINSTREAM_MSG_PIN_RESERVED "Pinstream: Pin ist reserviert (PINSTREAM_RESERVE_I2C / _SPI / _CS_PIN / PINSTREAM_RESERVED_PIN); er gehoert zu einem Bus (Wirestream/IMUstream/Servostream/Camerastream)"
 #else
     #define PINSTREAM_MSG_PIN_OUT_OF_RANGE "Pinstream: pin number out of range"
     #define PINSTREAM_MSG_ADCONLY_DIGITAL_INPUT "Pinstream: adconly pin cannot be digital input"
@@ -108,4 +112,5 @@
     #define PINSTREAM_MSG_BULK_NOT_ALLOWED "Pinstream: bulk output is not allowed for this mode"
     #define PINSTREAM_MSG_ICS_ID_OUT_OF_RANGE "Pinstream: ICS servo ID must be between 0 and 31"
     #define PINSTREAM_MSG_TIE_SIZE_MISMATCH "Pinstream: array size must match the number of pins in tie()"
+    #define PINSTREAM_MSG_PIN_RESERVED "Pinstream: pin is reserved (PINSTREAM_RESERVE_I2C / _SPI / _CS_PIN / PINSTREAM_RESERVED_PIN); it belongs to a bus (Wirestream/IMUstream/Servostream/Camerastream)"
 #endif
