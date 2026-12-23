@@ -28,6 +28,12 @@ int main() {
     assert(std::strcmp(PINSTREAM_BOARD_NAME, "M5Stack") == 0);
     assert(TOTAL_PIN_NUM == 40);
     assert(PINSTREAM_BOARD_NO_VARSPEEDSERVO == 1);
+#elif defined(CONFIG_IDF_TARGET_ESP32P4)
+    assert(std::strcmp(PINSTREAM_BOARD_NAME, "ESP32-P4") == 0);
+    assert(TOTAL_PIN_NUM == 55);
+    assert(MAX_PIN_NUM == 54);
+    assert(PINSTREAM_BOARD_NO_VARSPEEDSERVO == 1);
+    assert(PINSTREAM_I2C_SDA_PIN == 7 && PINSTREAM_I2C_SCL_PIN == 8);
 #elif defined(ARDUINO_XIAO_ESP32S3)
     assert(std::strcmp(PINSTREAM_BOARD_NAME, "XIAO ESP32-S3") == 0);
     assert(TOTAL_PIN_NUM == 49);
@@ -44,7 +50,32 @@ int main() {
     assert(false && "test_boards.cpp compiled without a new-board macro");
 #endif
 
-#if defined(ARDUINO_XIAO_ESP32S3)
+#if defined(CONFIG_IDF_TARGET_ESP32P4)
+    // GPIO numbering: d54 = GPIO54, a0 = GPIO16, a13 = GPIO49+5.
+    doutput::d54 << HIGH;
+    assert(mock_pins().digital_val[54] == HIGH);
+    doutput::d40 << HIGH;
+    assert(mock_pins().digital_val[40] == HIGH);
+    mock_pins().analog_val[16] = 777;
+    int av = 0;
+    input::a0 >> av;
+    assert(av == 777);
+    mock_pins().analog_val[54] = 555;
+    input::a13 >> av;
+    assert(av == 555);
+    pwm::d40 << 128;
+    assert(mock_pins().analog_val[40] == 128);
+    // Runtime any(pin): GPIO number, valid and invalid.
+    doutput::any(13) << HIGH;
+    assert(mock_pins().digital_val[13] == HIGH);
+    assert(doutput::any(13));
+    const int before = mock_pins().pinmode_calls[13];
+    assert(!doutput::any(200));
+    doutput::any(200) << HIGH;
+    assert(mock_pins().pinmode_calls[13] == before);
+    std::cout << "board test passed: " << PINSTREAM_BOARD_NAME << std::endl;
+    return 0;
+#elif defined(ARDUINO_XIAO_ESP32S3)
     // Silk naming: d0 = GPIO1, d5 = GPIO6, d6 = GPIO43, d8 = GPIO7.
     doutput::d0 << HIGH;
     assert(mock_pins().digital_val[1] == HIGH);

@@ -7,9 +7,9 @@
 //   - Servo: supported (Arduino renesas_uno core)
 #define PINSTREAM_BOARD_NO_VARSPEEDSERVO 1
 
-#define PINSTREAM_BOARD_VERSION "1.4.0"
+#define PINSTREAM_BOARD_VERSION "1.5.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
-#define PINSTREAM_BOARD_MINOR_VERSION 4
+#define PINSTREAM_BOARD_MINOR_VERSION 5
 #define PINSTREAM_BOARD_PATCH_VERSION 0
 
 #if defined(ARDUINO_UNOR4_WIFI)
@@ -18,9 +18,9 @@
   #define PINSTREAM_BOARD_NAME "Arduino UNO R4 Minima"
 #endif
 
-#define PINSTREAM_boardunor4_VERSION "1.4.0"
+#define PINSTREAM_boardunor4_VERSION "1.5.0"
 #define PINSTREAM_boardunor4_MAJOR_VERSION 1
-#define PINSTREAM_boardunor4_MINOR_VERSION 4
+#define PINSTREAM_boardunor4_MINOR_VERSION 5
 #define PINSTREAM_boardunor4_PATCH_VERSION 0
 #define PINSTREAM_boardunor4_NAME PINSTREAM_BOARD_NAME
 
@@ -79,3 +79,25 @@ constexpr pinstream::defaultmode<A5>a5;
 #define adc_only(pin) (false)
 
 #define PINSTREAM_PIN_VALID(pin) ((pin)>=0&&(pin)<=19)
+
+// Default bus pins for PINSTREAM_RESERVE_I2C / PINSTREAM_RESERVE_SPI
+// (UNO R4 defaults (SDA/SCL, D13/D12/D11/D10)). Override any of these before including Pinstream.h if your
+// board or bus wiring differs (e.g. Wirestream on non-default pins).
+#ifndef PINSTREAM_I2C_SDA_PIN
+#define PINSTREAM_I2C_SDA_PIN 18
+#endif
+#ifndef PINSTREAM_I2C_SCL_PIN
+#define PINSTREAM_I2C_SCL_PIN 19
+#endif
+#ifndef PINSTREAM_SPI_SCK_PIN
+#define PINSTREAM_SPI_SCK_PIN 13
+#endif
+#ifndef PINSTREAM_SPI_MISO_PIN
+#define PINSTREAM_SPI_MISO_PIN 12
+#endif
+#ifndef PINSTREAM_SPI_MOSI_PIN
+#define PINSTREAM_SPI_MOSI_PIN 11
+#endif
+#ifndef PINSTREAM_SPI_SS_PIN
+#define PINSTREAM_SPI_SS_PIN 10
+#endif

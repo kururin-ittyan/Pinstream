@@ -1,15 +1,15 @@
 #pragma once
 #include <Arduino.h>
 
-#define PINSTREAM_BOARD_VERSION "1.4.0"
+#define PINSTREAM_BOARD_VERSION "1.5.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
-#define PINSTREAM_BOARD_MINOR_VERSION 4
+#define PINSTREAM_BOARD_MINOR_VERSION 5
 #define PINSTREAM_BOARD_PATCH_VERSION 0
 #define PINSTREAM_BOARD_NAME "ATmega2560"
 
-#define PINSTREAM_boardmega_VERSION "1.4.0"
+#define PINSTREAM_boardmega_VERSION "1.5.0"
 #define PINSTREAM_boardmega_MAJOR_VERSION 1
-#define PINSTREAM_boardmega_MINOR_VERSION 4
+#define PINSTREAM_boardmega_MINOR_VERSION 5
 #define PINSTREAM_boardmega_PATCH_VERSION 0
 #define PINSTREAM_boardmega_NAME "ATmega2560"
 
@@ -168,3 +168,25 @@ constexpr pinstream::defaultmode<A15>a15;
 #define adc_only(pin) (false)
 
 #define PINSTREAM_PIN_VALID(pin) ((pin)>=0&&(pin)<=69)
+
+// Default bus pins for PINSTREAM_RESERVE_I2C / PINSTREAM_RESERVE_SPI
+// (Mega variant defaults). Override any of these before including Pinstream.h if your
+// board or bus wiring differs (e.g. Wirestream on non-default pins).
+#ifndef PINSTREAM_I2C_SDA_PIN
+#define PINSTREAM_I2C_SDA_PIN 20
+#endif
+#ifndef PINSTREAM_I2C_SCL_PIN
+#define PINSTREAM_I2C_SCL_PIN 21
+#endif
+#ifndef PINSTREAM_SPI_SCK_PIN
+#define PINSTREAM_SPI_SCK_PIN 52
+#endif
+#ifndef PINSTREAM_SPI_MISO_PIN
+#define PINSTREAM_SPI_MISO_PIN 50
+#endif
+#ifndef PINSTREAM_SPI_MOSI_PIN
+#define PINSTREAM_SPI_MOSI_PIN 51
+#endif
+#ifndef PINSTREAM_SPI_SS_PIN
+#define PINSTREAM_SPI_SS_PIN 53
+#endif

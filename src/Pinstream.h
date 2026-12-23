@@ -3,7 +3,7 @@
  * Copyright (c) 2026 kururin-ittyan
  * Original Repository: https://github.com/kururin-ittyan/Pinstream
  *
- * Licensed under the Pinstream Low Copyright Custom License v2.3 or any later version.
+ * Licensed under the Pinstream Low Copyright Custom License v2.4 or any later version.
  * See the LICENSE file in the repository root for full terms.
  */
 #pragma once
@@ -34,6 +34,8 @@
     #include "boards/m5stack.hpp"
 #elif defined(ARDUINO_XIAO_ESP32S3)
     #include "boards/xiao_esp32s3.hpp"
+#elif defined(CONFIG_IDF_TARGET_ESP32P4)
+    #include "boards/esp32p4.hpp"
 #elif defined(ARDUINO_ARCH_ESP32)||defined(ESP32)
     #include "boards/esp32.hpp"
 #elif defined(ARDUINO_RASPBERRY_PI_PICO_2W) || defined(ARDUINO_RASPBERRY_PI_PICO_2) || defined(PICO_RP2350)
@@ -61,6 +63,47 @@
     #define PINSTREAM_INTERNAL_PIN(pin) (false)
 #endif
 
+// ---- Pin reservation (1.3.0, for use alongside the other Stream
+// libraries: Wirestream / IMUstream / Servostream on I2C, Camerastream
+// ArduChip on SPI, camera SCCB, ...) ----
+// Define before including Pinstream.h:
+//   #define PINSTREAM_RESERVE_I2C          reserve the board-default
+//                                          I2C SDA/SCL pins
+//   #define PINSTREAM_RESERVE_SPI          reserve the board-default
+//                                          SPI SCK/MISO/MOSI/SS pins
+//   #define PINSTREAM_RESERVE_CS_PIN 10    reserve one extra CS pin
+//                                          (e.g. Camerastream ArduChip CS)
+//   #define PINSTREAM_RESERVED_PIN(pin) ((pin)==4||(pin)==5)
+//                                          custom reserved-pin predicate
+// The board-default bus pins come from the board definition
+// (PINSTREAM_I2C_SDA_PIN etc.) and can be overridden before the include
+// when the board or the bus wiring differs. Reserved pins are rejected
+// at compile time for compile-time pins, skipped by bulk `any`
+// operations, and make runtime `any(pin)` set state::fail without
+// touching the hardware. With no reservation defined the predicate is
+// constant-false and costs no RAM/Flash. Define
+// PINSTREAM_ALLOW_RESERVED_PIN to bypass the compile-time rejection
+// (bulk/runtime behaviour is unchanged).
+#if defined(PINSTREAM_RESERVE_I2C)
+    #define PINSTREAM_RESERVED_I2C_PIN(pin) ((pin)==PINSTREAM_I2C_SDA_PIN||(pin)==PINSTREAM_I2C_SCL_PIN)
+#else
+    #define PINSTREAM_RESERVED_I2C_PIN(pin) (false)
+#endif
+#if defined(PINSTREAM_RESERVE_SPI)
+    #define PINSTREAM_RESERVED_SPI_PIN(pin) ((pin)==PINSTREAM_SPI_SCK_PIN||(pin)==PINSTREAM_SPI_MISO_PIN||(pin)==PINSTREAM_SPI_MOSI_PIN||(pin)==PINSTREAM_SPI_SS_PIN)
+#else
+    #define PINSTREAM_RESERVED_SPI_PIN(pin) (false)
+#endif
+#if defined(PINSTREAM_RESERVE_CS_PIN)
+    #define PINSTREAM_RESERVED_CS_PIN(pin) ((pin)==PINSTREAM_RESERVE_CS_PIN)
+#else
+    #define PINSTREAM_RESERVED_CS_PIN(pin) (false)
+#endif
+#ifndef PINSTREAM_RESERVED_PIN
+    #define PINSTREAM_RESERVED_PIN(pin) (false)
+#endif
+#define PINSTREAM_PIN_RESERVED(pin) (PINSTREAM_RESERVED_I2C_PIN(pin)||PINSTREAM_RESERVED_SPI_PIN(pin)||PINSTREAM_RESERVED_CS_PIN(pin)||PINSTREAM_RESERVED_PIN(pin))
+
 #ifndef Usesmode
     #ifdef PINSTREAM_USESMODE
         #define Usesmode PINSTREAM_USESMODE
@@ -72,9 +115,9 @@
     #error "Pinstream: Usesmode must be 0 or 1"
 #endif
 
-#define PINSTREAM_VERSION "1.2.0"
+#define PINSTREAM_VERSION "1.3.0"
 #define PINSTREAM_MAJOR_VERSION 1
-#define PINSTREAM_MINOR_VERSION 2
+#define PINSTREAM_MINOR_VERSION 3
 #define PINSTREAM_PATCH_VERSION 0
 
 class Servo;
@@ -324,10 +367,51 @@ namespace pinstream{
         };
 
         template <uint8_t pinnum>
+        struct pin_reserved{
+            static constexpr bool value=PINSTREAM_PIN_RESERVED(pinnum);
+        };
+
+        template <uint8_t pinnum>
         inline void assert_valid_pin(){
             static_assert(pinnum < TOTAL_PIN_NUM, PINSTREAM_MSG_PIN_OUT_OF_RANGE);
 #ifndef PINSTREAM_ALLOW_INVALID_PIN
             static_assert(pin_valid<pinnum>::value, PINSTREAM_MSG_PIN_OUT_OF_RANGE);
+#endif
+#ifndef PINSTREAM_ALLOW_RESERVED_PIN
+            static_assert(!pin_reserved<pinnum>::value, PINSTREAM_MSG_PIN_RESERVED);
+#endif
+        }
+
+        // Runtime-pin helpers (any(pin)): the board macros are plain
+        // constant expressions, so they also evaluate at runtime.
+        inline bool runtime_pin_valid(uint8_t pin){
+#ifdef PINSTREAM_PIN_VALID
+            return pin < TOTAL_PIN_NUM && PINSTREAM_PIN_VALID(pin);
+#else
+            return pin < TOTAL_PIN_NUM;
+#endif
+        }
+        inline bool runtime_pin_reserved(uint8_t pin){
+            (void)pin;
+            return PINSTREAM_PIN_RESERVED(pin);
+        }
+        inline bool runtime_pin_usable(uint8_t pin){
+            return runtime_pin_valid(pin) && !runtime_pin_reserved(pin);
+        }
+
+        inline void ensure_pwm_mode_runtime(uint8_t pin){
+#if Usesmode == 0
+#if defined(PINSTREAM_NO_PINMODE_CACHE)
+            if(!PINSTREAM_INTERNAL_PIN(pin)){
+                pinMode(pin, OUTPUT);
+            }
+#else
+            if(get_pin_mode(pin) != pin_mode_state::pwm){
+                set_pin_mode(pin, pin_mode_state::pwm);
+            }
+#endif
+#else
+            (void)pin;
 #endif
         }
 
@@ -762,11 +846,11 @@ namespace pinstream{
         template <> struct requires_digital_pin<bitstag>{ static constexpr bool value = true; };
 
         template <uint8_t pinnum,typename modetag,typename T>
-        typename enable_if<(!pin_valid<pinnum>::value || (adconly<pinnum>::value && requires_digital_pin<modetag>::value)),void>::type
+        typename enable_if<(!pin_valid<pinnum>::value || pin_reserved<pinnum>::value || (adconly<pinnum>::value && requires_digital_pin<modetag>::value)),void>::type
         read_safe_impl(T&){}
 
         template <uint8_t pinnum,typename modetag,typename T>
-        typename enable_if<(pin_valid<pinnum>::value && !(adconly<pinnum>::value && requires_digital_pin<modetag>::value)),void>::type
+        typename enable_if<(pin_valid<pinnum>::value && !pin_reserved<pinnum>::value && !(adconly<pinnum>::value && requires_digital_pin<modetag>::value)),void>::type
         read_safe_impl(T& out_val){
             if (getstate_const<pinnum>()==state::good)
                 out_val=static_cast<T>(readpin_unchecked<pinnum,modetag>());
@@ -784,11 +868,11 @@ namespace pinstream{
         }
 
         template <uint8_t pinnum,typename modetag,typename T>
-        typename enable_if<(!pin_valid<pinnum>::value || adconly<pinnum>::value),void>::type
+        typename enable_if<(!pin_valid<pinnum>::value || pin_reserved<pinnum>::value || adconly<pinnum>::value),void>::type
         write_safe_impl(T){}
 
         template <uint8_t pinnum,typename modetag,typename T>
-        typename enable_if<(pin_valid<pinnum>::value && !adconly<pinnum>::value),void>::type
+        typename enable_if<(pin_valid<pinnum>::value && !pin_reserved<pinnum>::value && !adconly<pinnum>::value),void>::type
         write_safe_impl(T val){
             writepin<pinnum,modetag>(val);
         }
@@ -1006,8 +1090,197 @@ namespace pinstream{
         }
     };
 
+    // Runtime pin stream returned by `any(pin)` (1.3.0). The pin number
+    // is a runtime value (board pin numbering: GPIO number on ESP32 /
+    // XIAO / ESP32-P4, Arduino pin number elsewhere). Invalid, protected
+    // or reserved pins set state::fail and never touch the hardware,
+    // matching the sticky good/fail vocabulary of the other Stream
+    // libraries. Only instantiated when used, so unused code pays
+    // nothing. servo::any(pin) is intentionally not supported (servo
+    // holders are per compile-time pin); use a compile-time pin or
+    // Servostream for runtime-selected servos.
     template <typename modetag>
-    struct PinStream<255,modetag>{};
+    struct RuntimePinStream{
+        uint8_t pin;
+        explicit RuntimePinStream(uint8_t p) : pin(p){}
+        explicit operator bool() const{
+            return detail::runtime_pin_usable(pin) &&
+                   detail::getstate(pin)==state::good;
+        }
+        bool good() const{ return static_cast<bool>(*this); }
+        bool fail() const{ return !good(); }
+    };
+
+    template <typename modetag>
+    struct PinStream<255,modetag>{
+        RuntimePinStream<modetag> operator()(uint8_t pin) const{
+            return RuntimePinStream<modetag>(pin);
+        }
+    };
+
+    namespace detail{
+        // Returns false (and sets fail) when the runtime pin must not
+        // be touched: out of range, protected, reserved, already in a
+        // non-good state, or incompatible with the mode.
+        template <typename modetag>
+        bool runtime_pin_check_write(uint8_t pin){
+            if(!runtime_pin_usable(pin)){
+                if(pin < TOTAL_PIN_NUM) setstate(pin, state::fail);
+                return false;
+            }
+            if(getstate(pin) != state::good) return false;
+            return true;
+        }
+        template <typename modetag>
+        bool runtime_pin_check_read(uint8_t pin){
+            return runtime_pin_check_write<modetag>(pin);
+        }
+    } // namespace detail
+
+    // Runtime pin write: doutput::any(pin) << HIGH, pwm::any(pin) << v,
+    // output::any(pin) << v (analog pins use analogWrite, as output::dX
+    // does), bits::any(pin) << bool.
+    template <typename T>
+    RuntimePinStream<detail::doutputtag> operator<<(
+            RuntimePinStream<detail::doutputtag> stream, T val){
+        const uint8_t pin = stream.pin;
+        if(detail::runtime_pin_check_write<detail::doutputtag>(pin)){
+            if(adc_only(pin)){
+                detail::setstate(pin, state::fail);
+            }else{
+                detail::set_cached_out(pin, static_cast<bool>(val));
+                detail::ensure_pin_mode(pin, detail::pin_mode_state::output, OUTPUT);
+                digitalWrite(pin, val);
+            }
+        }
+        return stream;
+    }
+    template <typename T>
+    RuntimePinStream<detail::bitstag> operator<<(
+            RuntimePinStream<detail::bitstag> stream, T val){
+        const uint8_t pin = stream.pin;
+        if(detail::runtime_pin_check_write<detail::bitstag>(pin)){
+            if(adc_only(pin)){
+                detail::setstate(pin, state::fail);
+            }else{
+                detail::set_cached_out(pin, static_cast<bool>(val));
+                detail::ensure_pin_mode(pin, detail::pin_mode_state::output, OUTPUT);
+                digitalWrite(pin, static_cast<bool>(val) ? HIGH : LOW);
+            }
+        }
+        return stream;
+    }
+    template <typename T>
+    RuntimePinStream<detail::pwmtag> operator<<(
+            RuntimePinStream<detail::pwmtag> stream, T val){
+        const uint8_t pin = stream.pin;
+        if(detail::runtime_pin_check_write<detail::pwmtag>(pin)){
+            if(adc_only(pin) || !is_pwm(pin)){
+                detail::setstate(pin, state::fail);
+            }else{
+                detail::ensure_pwm_mode_runtime(pin);
+                analogWrite(pin, val);
+            }
+        }
+        return stream;
+    }
+    template <typename T>
+    RuntimePinStream<detail::outputtag> operator<<(
+            RuntimePinStream<detail::outputtag> stream, T val){
+        const uint8_t pin = stream.pin;
+        if(detail::runtime_pin_check_write<detail::outputtag>(pin)){
+            if(is_analog(pin) || adc_only(pin)){
+                detail::ensure_pwm_mode_runtime(pin);
+                analogWrite(pin, val);
+            }else{
+                detail::set_cached_out(pin, static_cast<bool>(val));
+                detail::ensure_pin_mode(pin, detail::pin_mode_state::output, OUTPUT);
+                digitalWrite(pin, val);
+            }
+        }
+        return stream;
+    }
+    // servo::any(pin) is not supported (see RuntimePinStream note).
+    template <typename T>
+    RuntimePinStream<detail::servotag> operator<<(
+            RuntimePinStream<detail::servotag> stream, T){
+        if(stream.pin < TOTAL_PIN_NUM)
+            detail::setstate(stream.pin, state::fail);
+        return stream;
+    }
+
+    // Runtime pin read: input::any(pin) >> v (analog pins analogRead),
+    // dinput::any(pin) / pullup::any(pin) / bits::any(pin) >> v.
+    template <typename T>
+    RuntimePinStream<detail::inputtag> operator>>(
+            RuntimePinStream<detail::inputtag> stream, T& out_val){
+        const uint8_t pin = stream.pin;
+        if(detail::runtime_pin_check_read<detail::inputtag>(pin)){
+            detail::ensure_pin_mode(pin, detail::pin_mode_state::input, INPUT);
+            out_val = static_cast<T>((is_analog(pin) || adc_only(pin))
+                ? analogRead(pin) : digitalRead(pin));
+        }
+        return stream;
+    }
+    template <typename T>
+    RuntimePinStream<detail::dinputtag> operator>>(
+            RuntimePinStream<detail::dinputtag> stream, T& out_val){
+        const uint8_t pin = stream.pin;
+        if(detail::runtime_pin_check_read<detail::dinputtag>(pin)){
+            if(adc_only(pin)){
+                detail::setstate(pin, state::fail);
+            }else{
+                detail::ensure_pin_mode(pin, detail::pin_mode_state::input, INPUT);
+                out_val = static_cast<T>(digitalRead(pin));
+            }
+        }
+        return stream;
+    }
+    template <typename T>
+    RuntimePinStream<detail::pulluptag> operator>>(
+            RuntimePinStream<detail::pulluptag> stream, T& out_val){
+        const uint8_t pin = stream.pin;
+        if(detail::runtime_pin_check_read<detail::pulluptag>(pin)){
+            if(adc_only(pin)){
+                detail::setstate(pin, state::fail);
+            }else{
+                detail::ensure_pin_mode(pin, detail::pin_mode_state::pullup, INPUT_PULLUP);
+                out_val = static_cast<T>(digitalRead(pin));
+            }
+        }
+        return stream;
+    }
+    template <typename T>
+    RuntimePinStream<detail::bitstag> operator>>(
+            RuntimePinStream<detail::bitstag> stream, T& out_val){
+        const uint8_t pin = stream.pin;
+        if(detail::runtime_pin_check_read<detail::bitstag>(pin)){
+            if(adc_only(pin)){
+                detail::setstate(pin, state::fail);
+            }else{
+                detail::ensure_pin_mode(pin, detail::pin_mode_state::input, INPUT);
+                out_val = static_cast<T>(digitalRead(pin) == HIGH);
+            }
+        }
+        return stream;
+    }
+
+    template <typename modetag>
+    RuntimePinStream<modetag> clear(RuntimePinStream<modetag> stream){
+        if(stream.pin < TOTAL_PIN_NUM)
+            detail::setstate(stream.pin, state::good);
+        return stream;
+    }
+    template <typename modetag>
+    bool operator!(RuntimePinStream<modetag> stream){
+        return !static_cast<bool>(stream);
+    }
+    template <typename modetag>
+    bool operator>>(detail::statechecker checker,
+                    RuntimePinStream<modetag> stream){
+        if(stream.pin >= TOTAL_PIN_NUM) return checker.target == state::bad;
+        return detail::getstate(stream.pin)==checker.target;
+    }
 
     // ---- Servo backend extension helpers ----
     // Each helper works only with the backend noted; using it with any

@@ -19,15 +19,15 @@
 // VarSpeedServo is AVR-only; on ESP32-S3 use ESP32Servo or ServoEasing.
 #define PINSTREAM_BOARD_NO_VARSPEEDSERVO 1
 
-#define PINSTREAM_BOARD_VERSION "1.4.0"
+#define PINSTREAM_BOARD_VERSION "1.5.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
-#define PINSTREAM_BOARD_MINOR_VERSION 4
+#define PINSTREAM_BOARD_MINOR_VERSION 5
 #define PINSTREAM_BOARD_PATCH_VERSION 0
 #define PINSTREAM_BOARD_NAME "XIAO ESP32-S3"
 
-#define PINSTREAM_boardxiao_esp32s3_VERSION "1.4.0"
+#define PINSTREAM_boardxiao_esp32s3_VERSION "1.5.0"
 #define PINSTREAM_boardxiao_esp32s3_MAJOR_VERSION 1
-#define PINSTREAM_boardxiao_esp32s3_MINOR_VERSION 4
+#define PINSTREAM_boardxiao_esp32s3_MINOR_VERSION 5
 #define PINSTREAM_boardxiao_esp32s3_PATCH_VERSION 0
 #define PINSTREAM_boardxiao_esp32s3_NAME "XIAO ESP32-S3"
 
@@ -92,4 +92,26 @@ constexpr pinstream::defaultmode<9>a10;
   #define PINSTREAM_PIN_VALID(pin) (PINSTREAM_XIAO_EXPOSED_PIN(pin)||PINSTREAM_XIAO_INTERNAL_PIN(pin))
 #else
   #define PINSTREAM_PIN_VALID(pin) PINSTREAM_XIAO_EXPOSED_PIN(pin)
+#endif
+
+// Default bus pins for PINSTREAM_RESERVE_I2C / PINSTREAM_RESERVE_SPI
+// (XIAO_ESP32S3 variant defaults (SDA=D4/GPIO5, SCL=D5/GPIO6, SCK=D8/GPIO7, MISO=D9/GPIO8, MOSI=D10/GPIO9, SS=D7/GPIO44)). Override any of these before including Pinstream.h if your
+// board or bus wiring differs (e.g. Wirestream on non-default pins).
+#ifndef PINSTREAM_I2C_SDA_PIN
+#define PINSTREAM_I2C_SDA_PIN 5
+#endif
+#ifndef PINSTREAM_I2C_SCL_PIN
+#define PINSTREAM_I2C_SCL_PIN 6
+#endif
+#ifndef PINSTREAM_SPI_SCK_PIN
+#define PINSTREAM_SPI_SCK_PIN 7
+#endif
+#ifndef PINSTREAM_SPI_MISO_PIN
+#define PINSTREAM_SPI_MISO_PIN 8
+#endif
+#ifndef PINSTREAM_SPI_MOSI_PIN
+#define PINSTREAM_SPI_MOSI_PIN 9
+#endif
+#ifndef PINSTREAM_SPI_SS_PIN
+#define PINSTREAM_SPI_SS_PIN 44
 #endif

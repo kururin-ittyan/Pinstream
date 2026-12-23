@@ -107,6 +107,7 @@ NEW_BOARDS=(
   "-DARDUINO_UNOR4_MINIMA"
   "-DARDUINO_UNOR4_WIFI"
   "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32 -DESP32"
+  "-DCONFIG_IDF_TARGET_ESP32P4 -DARDUINO_ARCH_ESP32 -DESP32"
 )
 for board in "${NEW_BOARDS[@]}"; do
   # shellcheck disable=SC2086
@@ -171,13 +172,54 @@ check_fail_board "VarSpeedServo on Nano Every (megaAVR unverified)" "-DARDUINO_A
 #include "VarSpeedServo.h"
 int main(){ servo::d9 << 90; return 0; }'
 
-check_fail_board "XIAO camera pin via any(10)" "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32" '#include <Pinstream.h>
-int main(){ doutput::any(10) << HIGH; return 0; }'
-check_fail_board "XIAO mic pin via any(42)" "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32" '#include <Pinstream.h>
-int main(){ doutput::any(42) << HIGH; return 0; }'
+# XIAO camera/mic pins via any(pin) are runtime pins since 1.3.0: they
+# compile, then fail at runtime without touching hardware (asserted in
+# test_reserve_any.cpp / test_boards.cpp). Compile-time access to a
+# protected pin is still rejected:
+check_fail_board "XIAO camera pin via compile-time PinStream<10>" "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32" '#include <Pinstream.h>
+int main(){ pinstream::PinStream<10, pinstream::detail::doutputtag> p; p << HIGH; return 0; }'
 check_fail_board "VarSpeedServo on XIAO ESP32-S3" "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32" '#include <Pinstream.h>
 #include "VarSpeedServo.h"
 int main(){ servo::d9 << 90; return 0; }'
+
+# Pin reservation + runtime any(pin) (1.3.0): reserved and unreserved
+# flavours on Nano / ESP32 / XIAO / ESP32-P4.
+for board in "-D__AVR_ATmega328P__" "-DARDUINO_ARCH_ESP32 -DESP32" \
+             "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32 -DESP32" \
+             "-DCONFIG_IDF_TARGET_ESP32P4 -DARDUINO_ARCH_ESP32 -DESP32"; do
+  # shellcheck disable=SC2086
+  "$CXX" "${FLAGS[@]}" $board -DPINSTREAM_RESERVE_I2C -DPINSTREAM_RESERVE_SPI \
+    -DPINSTREAM_RESERVE_CS_PIN=2 -DUsesmode=0 \
+    -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" \
+    "$SCRIPT_DIR/test_reserve_any.cpp" -o "$OUT_BIN"
+  "$OUT_BIN"
+  # shellcheck disable=SC2086
+  "$CXX" "${FLAGS[@]}" $board -DUsesmode=0 \
+    -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" \
+    "$SCRIPT_DIR/test_reserve_any.cpp" -o "$OUT_BIN"
+  "$OUT_BIN"
+done
+
+# Reserved compile-time pins must be rejected; P4 strapping/USB pins are
+# valid by default but rejectable via a custom predicate; VarSpeedServo
+# is rejected on P4 like the other ESP32 boards.
+check_fail_board "reserved I2C SDA d21 on ESP32" "-DARDUINO_ARCH_ESP32 -DESP32 -DPINSTREAM_RESERVE_I2C" '#include <Pinstream.h>
+int main(){ doutput::d21 << HIGH; return 0; }'
+check_fail_board "reserved I2C SDA d4 (GPIO5) on XIAO" "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32 -DPINSTREAM_RESERVE_I2C" '#include <Pinstream.h>
+int main(){ doutput::d4 << HIGH; return 0; }'
+check_fail_board "reserved I2C SDA d7 on ESP32-P4" "-DCONFIG_IDF_TARGET_ESP32P4 -DARDUINO_ARCH_ESP32 -DPINSTREAM_RESERVE_I2C" '#include <Pinstream.h>
+int main(){ doutput::d7 << HIGH; return 0; }'
+check_fail_board "reserved SPI SCK d13 on Nano" "-D__AVR_ATmega328P__ -DPINSTREAM_RESERVE_SPI" '#include <Pinstream.h>
+int main(){ doutput::d13 << HIGH; return 0; }'
+check_fail_board "reserved CS pin d10 on Nano" "-D__AVR_ATmega328P__ -DPINSTREAM_RESERVE_CS_PIN=10" '#include <Pinstream.h>
+int main(){ doutput::d10 << HIGH; return 0; }'
+check_fail_board "custom reserved predicate on ESP32-P4 strapping d35" "-DCONFIG_IDF_TARGET_ESP32P4 -DARDUINO_ARCH_ESP32 -DPINSTREAM_RESERVED_PIN(pin)=((pin)>=34&&(pin)<=38)" '#include <Pinstream.h>
+int main(){ doutput::d35 << HIGH; return 0; }'
+check_fail_board "VarSpeedServo on ESP32-P4" "-DCONFIG_IDF_TARGET_ESP32P4 -DARDUINO_ARCH_ESP32" '#include <Pinstream.h>
+#include "VarSpeedServo.h"
+int main(){ servo::d13 << 90; return 0; }'
+check_fail_board "reserved I2C SCL d5 (GPIO6) on XIAO" "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32 -DPINSTREAM_RESERVE_I2C" '#include <Pinstream.h>
+int main(){ doutput::d5 << HIGH; return 0; }'
 
 echo "ALL HOST TESTS PASSED!"
 

@@ -6,9 +6,9 @@
 //   - VarSpeedServo: UNSUPPORTED on RP2350 (AVR-only library)
 //   - Servo / ServoEasing: supported via arduino-pico / RP2040-compatible core
 #define PINSTREAM_BOARD_NO_VARSPEEDSERVO 1
-#define PINSTREAM_BOARD_VERSION "1.4.0"
+#define PINSTREAM_BOARD_VERSION "1.5.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
-#define PINSTREAM_BOARD_MINOR_VERSION 4
+#define PINSTREAM_BOARD_MINOR_VERSION 5
 #define PINSTREAM_BOARD_PATCH_VERSION 0
 
 #if defined(ARDUINO_RASPBERRY_PI_PICO_2W)
@@ -17,9 +17,9 @@
   #define PINSTREAM_BOARD_NAME "Raspberry Pi Pico 2"
 #endif
 
-#define PINSTREAM_boardrp2350_VERSION "1.4.0"
+#define PINSTREAM_boardrp2350_VERSION "1.5.0"
 #define PINSTREAM_boardrp2350_MAJOR_VERSION 1
-#define PINSTREAM_boardrp2350_MINOR_VERSION 4
+#define PINSTREAM_boardrp2350_MINOR_VERSION 5
 #define PINSTREAM_boardrp2350_PATCH_VERSION 0
 #define PINSTREAM_boardrp2350_NAME PINSTREAM_BOARD_NAME
 
@@ -110,4 +110,26 @@ constexpr pinstream::defaultmode<A3>a3;
   #define PINSTREAM_PIN_VALID(pin) ((pin)>=0&&(pin)<=29&&(pin)!=23&&(pin)!=24&&(pin)!=25&&(pin)!=29)
 #else
   #define PINSTREAM_PIN_VALID(pin) ((pin)>=0&&(pin)<=29)
+#endif
+
+// Default bus pins for PINSTREAM_RESERVE_I2C / PINSTREAM_RESERVE_SPI
+// (Pico 2 I2C0/SPI0 defaults). Override any of these before including Pinstream.h if your
+// board or bus wiring differs (e.g. Wirestream on non-default pins).
+#ifndef PINSTREAM_I2C_SDA_PIN
+#define PINSTREAM_I2C_SDA_PIN 4
+#endif
+#ifndef PINSTREAM_I2C_SCL_PIN
+#define PINSTREAM_I2C_SCL_PIN 5
+#endif
+#ifndef PINSTREAM_SPI_SCK_PIN
+#define PINSTREAM_SPI_SCK_PIN 18
+#endif
+#ifndef PINSTREAM_SPI_MISO_PIN
+#define PINSTREAM_SPI_MISO_PIN 16
+#endif
+#ifndef PINSTREAM_SPI_MOSI_PIN
+#define PINSTREAM_SPI_MOSI_PIN 19
+#endif
+#ifndef PINSTREAM_SPI_SS_PIN
+#define PINSTREAM_SPI_SS_PIN 17
 #endif

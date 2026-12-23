@@ -8,15 +8,15 @@
 //   - ServoEasing: check upstream megaAVR support before release
 // Rejected at compile time until megaAVR support is verified on hardware.
 #define PINSTREAM_BOARD_NO_VARSPEEDSERVO 1
-#define PINSTREAM_BOARD_VERSION "1.4.0"
+#define PINSTREAM_BOARD_VERSION "1.5.0"
 #define PINSTREAM_BOARD_MAJOR_VERSION 1
-#define PINSTREAM_BOARD_MINOR_VERSION 4
+#define PINSTREAM_BOARD_MINOR_VERSION 5
 #define PINSTREAM_BOARD_PATCH_VERSION 0
 #define PINSTREAM_BOARD_NAME "Arduino Nano Every"
 
-#define PINSTREAM_boardatmega4809_VERSION "1.4.0"
+#define PINSTREAM_boardatmega4809_VERSION "1.5.0"
 #define PINSTREAM_boardatmega4809_MAJOR_VERSION 1
-#define PINSTREAM_boardatmega4809_MINOR_VERSION 4
+#define PINSTREAM_boardatmega4809_MINOR_VERSION 5
 #define PINSTREAM_boardatmega4809_PATCH_VERSION 0
 #define PINSTREAM_boardatmega4809_NAME "Arduino Nano Every"
 
@@ -79,3 +79,25 @@ constexpr pinstream::defaultmode<A7>a7;
 #define adc_only(pin) (false)
 
 #define PINSTREAM_PIN_VALID(pin) ((pin)>=0&&(pin)<=21)
+
+// Default bus pins for PINSTREAM_RESERVE_I2C / PINSTREAM_RESERVE_SPI
+// (Nano Every defaults (A4/A5, D13/D12/D11/D10)). Override any of these before including Pinstream.h if your
+// board or bus wiring differs (e.g. Wirestream on non-default pins).
+#ifndef PINSTREAM_I2C_SDA_PIN
+#define PINSTREAM_I2C_SDA_PIN 18
+#endif
+#ifndef PINSTREAM_I2C_SCL_PIN
+#define PINSTREAM_I2C_SCL_PIN 19
+#endif
+#ifndef PINSTREAM_SPI_SCK_PIN
+#define PINSTREAM_SPI_SCK_PIN 13
+#endif
+#ifndef PINSTREAM_SPI_MISO_PIN
+#define PINSTREAM_SPI_MISO_PIN 12
+#endif
+#ifndef PINSTREAM_SPI_MOSI_PIN
+#define PINSTREAM_SPI_MOSI_PIN 11
+#endif
+#ifndef PINSTREAM_SPI_SS_PIN
+#define PINSTREAM_SPI_SS_PIN 10
+#endif
