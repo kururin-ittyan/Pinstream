@@ -49,6 +49,8 @@ check_fail "toggle(doutput::d6)" '#include "Pinstream.h"
 int main(){ pinstream::toggle(doutput::d6); return 0; }'
 check_fail "pulse_in(input::d6, HIGH)" '#include "Pinstream.h"
 int main(){ (void)pinstream::pulse_in(input::d6, HIGH); return 0; }'
+check_fail "output::d34 << 128 (ADC-only analog path)" '#include "Pinstream.h"
+int main(){ output::d34 << 128; return 0; }'
 check_fail "pulse::input::d6 >> HIGH" '#include "Pinstream.h"
 int main(){ unsigned long u = pulse::input::d6 >> HIGH; (void)u; return 0; }'
 
@@ -220,6 +222,30 @@ check_fail_board "VarSpeedServo on ESP32-P4" "-DCONFIG_IDF_TARGET_ESP32P4 -DARDU
 int main(){ servo::d13 << 90; return 0; }'
 check_fail_board "reserved I2C SCL d5 (GPIO6) on XIAO" "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32 -DPINSTREAM_RESERVE_I2C" '#include <Pinstream.h>
 int main(){ doutput::d5 << HIGH; return 0; }'
+
+# StreamBusReserve example pin choices must compile per board family
+# (generic ESP32 / M5Stack / Core2 have no a0 names and GPIO9 is
+# flash-excluded; XIAO silk D8-D10 are the SPI bus).
+check_example_pins() {
+  local label="$1"
+  local defines="$2"
+  local code="$3"
+  # shellcheck disable=SC2086
+  printf '%s\n' "$code" | "$CXX" -std=c++11 $defines \
+    -DPINSTREAM_RESERVE_I2C -DPINSTREAM_RESERVE_SPI \
+    -I"$SCRIPT_DIR/mocks" -I"$REPO_ROOT/src" -x c++ - -o "$OUT_BIN"
+  echo "OK (compiles): $label"
+}
+check_example_pins "StreamBusReserve pins on ESP32" "-DARDUINO_ARCH_ESP32 -DESP32" '#include <Pinstream.h>
+int main(){ int level=0; (input::d26 >> pinstream::map_range(0,1023,0,255)) >> level; pwm::d13 << level; doutput::any((uint8_t)14) << HIGH; return 0; }'
+check_example_pins "StreamBusReserve pins on M5Stack" "-DARDUINO_M5STACK_CORE -DARDUINO_ARCH_ESP32 -DESP32" '#include <Pinstream.h>
+int main(){ int level=0; (input::d26 >> pinstream::map_range(0,1023,0,255)) >> level; pwm::d13 << level; doutput::any((uint8_t)14) << HIGH; return 0; }'
+check_example_pins "StreamBusReserve pins on M5Stack Core2" "-DARDUINO_M5STACK_Core2 -DARDUINO_ARCH_ESP32 -DESP32" '#include <Pinstream.h>
+int main(){ int level=0; (input::d26 >> pinstream::map_range(0,1023,0,255)) >> level; pwm::d13 << level; doutput::any((uint8_t)14) << HIGH; return 0; }'
+check_example_pins "StreamBusReserve pins on XIAO ESP32-S3" "-DARDUINO_XIAO_ESP32S3 -DARDUINO_ARCH_ESP32 -DESP32" '#include <Pinstream.h>
+int main(){ int level=0; (input::a0 >> pinstream::map_range(0,1023,0,255)) >> level; pwm::d0 << level; doutput::any((uint8_t)2) << HIGH; return 0; }'
+check_example_pins "StreamBusReserve pins on Nano" "-D__AVR_ATmega328P__" '#include <Pinstream.h>
+int main(){ int level=0; (input::a0 >> pinstream::map_range(0,1023,0,255)) >> level; pwm::d9 << level; doutput::any((uint8_t)2) << HIGH; return 0; }'
 
 echo "ALL HOST TESTS PASSED!"
 

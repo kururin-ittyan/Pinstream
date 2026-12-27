@@ -1,4 +1,4 @@
-// Pinstream 1.3.0: using Pinstream alongside the other Stream
+// Pinstream 1.3.1: using Pinstream alongside the other Stream
 // libraries (Wirestream / IMUstream / Servostream / Camerastream).
 //
 // This sketch itself only needs Pinstream, so it compiles on its own.
@@ -41,21 +41,34 @@ void setup() {
 void loop() {
     // Example: map an analog input (or an IMU/camera statistic you
     // computed with another Stream library) to a PWM output.
-    // Pin choice: D9 is PWM on Nano/Uno/UNO R4/XIAO (silk) and GPIO9
-    // on ESP32/ESP32-P4. Adjust to a free PWM pin on your board --
-    // if you pick a reserved bus pin, this stops compiling, which is
-    // the point.
+    // Pin choice differs per board family: generic ESP32 / M5Stack /
+    // Core2 have no a0-style names and GPIO9 is flash-excluded, so
+    // they use GPIO26 (analog in) and GPIO13 (PWM); XIAO silk D8-D10
+    // are the SPI bus, so it uses D0. Adjust to free pins on your
+    // board -- if you pick a reserved bus pin, this stops compiling,
+    // which is the point.
     int level = 0;
-    (input::a0 >> pinstream::map_range(0, 1023, 0, 255)) >> level;
 #if defined(ARDUINO_XIAO_ESP32S3)
-    pwm::d0 << level;  // GPIO1; silk D8-D10 are the SPI bus here
+    (input::a0 >> pinstream::map_range(0, 1023, 0, 255)) >> level;
+    pwm::d0 << level;  // GPIO1
+#elif (defined(ESP32) || defined(ARDUINO_ARCH_ESP32)) && \
+      !defined(CONFIG_IDF_TARGET_ESP32P4)
+    (input::d26 >> pinstream::map_range(0, 1023, 0, 255)) >> level;
+    pwm::d13 << level;  // GPIO13
 #else
+    (input::a0 >> pinstream::map_range(0, 1023, 0, 255)) >> level;
     pwm::d9 << level;
 #endif
 
     // Runtime-selected pin: invalid/protected/reserved pins fail
-    // sticky instead of being driven.
+    // sticky instead of being driven. (GPIO2 is an internal pin on
+    // M5Stack Core2, so the ESP32 family uses GPIO14 here.)
+#if defined(ARDUINO_XIAO_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32P4) || \
+    !(defined(ESP32) || defined(ARDUINO_ARCH_ESP32))
     uint8_t status_pin = 2;
+#else
+    uint8_t status_pin = 14;
+#endif
     doutput::any(status_pin) << HIGH;
     if (!doutput::any(status_pin)) {
         pinstream::clog << "status pin unavailable" << pinstream::endl;

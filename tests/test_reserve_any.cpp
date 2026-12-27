@@ -93,6 +93,16 @@ int main() {
     dinput::any(200) >> ov;
     assert(ov == 999);
 
+#if defined(ARDUINO_ARCH_ESP32) && !defined(ARDUINO_XIAO_ESP32S3) && \
+    !defined(CONFIG_IDF_TARGET_ESP32P4)
+    // ADC-only GPIO34 via output::any(pin): fail, no analogWrite.
+    pinstream::clear_all();
+    output::any(34) << 128;
+    assert(!output::any(34));
+    assert(mock_pins().analog_val[34] == 0);
+    assert(mock_pins().pinmode_calls[34] == 0);
+#endif
+
 #if defined(ARDUINO_XIAO_ESP32S3)
     // Protected camera/mic pins via runtime any(pin): fail, untouched.
     pinstream::clear_all();
