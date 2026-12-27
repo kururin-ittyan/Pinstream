@@ -2,7 +2,7 @@
 
 Pinstreamは、Arduino向けに開発した `iostream` ライクな感覚でピン入出力やログ出力を行えるC++11ヘッダオンリーライブラリです。
 
-- **現行バージョン**: `1.3.0`（ボード定義: `1.5.0` / 言語定義: `1.2.0`）
+- **現行バージョン**: `1.3.1`（ボード定義: `1.5.0` / 言語定義: `1.2.0`）
 - **対応ボード**: ATmega328P (Uno/Nano)、ATmega32U4 (Leonardo/Micro)、ATmega2560 (Mega)、Arduino Nano Every (ATmega4809)、ESP32、ESP32-P4、XIAO ESP32-S3 (Sense)、M5Stack (Core/Basic/Fire)、M5Stack Core2、RP2040 (Raspberry Pi Pico)、RP2350 (Raspberry Pi Pico 2/2 W)、Arduino Nano R4 / UNO R4 Minima・WiFi (Renesas RA4M1)
 - **ライセンス**: [Pinstream Low Copyright Custom License v2.4 またはそれ以降のバージョン（or any later version）](LICENSE)（[English Reference](LICENSE_EN.md)）
 - **English**: [README_en.md](README_en.md) / [USAGE_en.md](USAGE_en.md)
@@ -83,7 +83,12 @@ void loop() {
 }
 ```
 
-## 検証状況（1.3.0）
+> 上記クイックスタートと `examples/BasicUsage` は Uno/Nano 等の `a0` / `d9` / `d13`
+> ピン名を前提としています。汎用ESP32 / M5Stack / Core2 には `a0` 形式の名前が無く
+> GPIO9 はフラッシュ除外のため、例えば `input::d26` と `pwm::d13` を使ってください
+> （ボード別ピン選択は `examples/StreamBusReserve` 参照）。
+
+## 検証状況（1.3.1）
 
 - **ホスト環境単体テスト（PASS）**: `tests/run_tests.sh` により、全ボード構成（ESP32-P4含む）・`-std=c++11 -pedantic-errors -Wall -Wextra -Werror`・`Usesmode=0/1`・`map_range`・pinModeキャッシュ・ESP32/M5内部ピン/Pico 2 W無線ピン/XIAOカメラピン拒否・VarSpeedServo非対応ボード拒否・ピン予約（I2C/SPI/CS/カスタム述語）と一括`any`の予約スキップ・実行時`any(pin)`のfail動作・マルチサーボ4バックエンド・ICS 3.5/3.6 モック動作を確認済みです。
 - **実コアコンパイル確認済み**: ESP32-P4（esp32コア4.0.0、`esp32:esp32:esp32p4`、ボード定義選択ガード・予約・実行時`any(pin)`・d54/a13込み）、XIAO ESP32-S3、Arduino Nano/Unoで1.3.0の実コンパイル成功を確認済みです。既存ボード（Nano Every / Pico 2・2 W / UNO R4 / M5Stack系等）は1.2.0時点で実コアコンパイル確認済みで、CIでも継続確認します。

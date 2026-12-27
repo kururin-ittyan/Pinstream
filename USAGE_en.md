@@ -1,4 +1,4 @@
-# Pinstream Usage Guide (v1.3.0)
+# Pinstream Usage Guide (v1.3.1)
 
 ## 1. Installation
 

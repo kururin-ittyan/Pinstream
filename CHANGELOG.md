@@ -2,6 +2,25 @@
 
 Pinstream の主な変更履歴です。主な仕様変更・更新内容を記載しています。
 
+## [1.3.1] - 2026-12-27
+
+### Fixed
+- **ADC専用ピンへのアナログ出力の拒否**（Issue #18）: ESP32系の入力専用ピン
+  （GPIO34-39）へ `output::d34 << 128` のように書くと、従来はアナログ経路に
+  入って `analogWrite` まで到達していた。コンパイル時ピンは `static_assert` で
+  拒否し、実行時 `output::any(adc_only_pin)` はハードウェアを触らず `fail` に
+  するよう修正
+- **StreamBusReserve例のESP32/M5Stack対応**（Issue #19）: 汎用ESP32 / M5Stack /
+  Core2 には `input::a0` が無く `pwm::d9`（GPIO9、フラッシュ除外）も使えず
+  コンパイルできなかった。ボード別 `#if` で実在するアナログ入力・PWMピン
+  （GPIO26 / GPIO13）へ切り替え。READMEクイックスタートと BasicUsage に
+  対象ボード（Uno/Nano等のピン名前提）の注記を追加
+- **ICS `operator!` の一貫性**（Issue #20）: `IcsServoStream::operator!` が
+  バス未バインド時に `operator bool` と食い違っていた。`!static_cast<bool>(...)`
+  相当に一本化
+- ホストテストに上記の拒否・fail・一貫性ケースと、StreamBusReserve の
+  ボード別ピン選択のコンパイル確認を追加
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

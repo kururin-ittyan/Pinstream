@@ -53,7 +53,7 @@ int main() {
     // Version check
     assert(PINSTREAM_MAJOR_VERSION == 1);
     assert(PINSTREAM_MINOR_VERSION == 3);
-    assert(PINSTREAM_PATCH_VERSION == 0);
+    assert(PINSTREAM_PATCH_VERSION == 1);
 
     // 1. tie() group I/O and array bounds
     doutput::t<4, 5>() << HIGH;
@@ -113,6 +113,10 @@ int main() {
     servo::d12 << 90;
 
     // 6. ICS 3.6 & 3.5 (pointer and non-pointer)
+    // operator! must agree with operator bool, including the
+    // unbound-bus case (state good but no bus bound yet).
+    assert(!static_cast<bool>(kondo::id0));
+    assert(!kondo::id0);
     TestIcs36 k36;
     kondo::bind(k36);
     assert(kondo::isbound());
@@ -128,6 +132,7 @@ int main() {
     assert(!kondo::id0);
     pinstream::clear(kondo::id0);
     assert(static_cast<bool>(kondo::id0));
+    assert(!(!kondo::id0));
 
     auto direct36 = make::kondo >> k36;
     direct36[1] << 9000;

@@ -1,3 +1,8 @@
+// BasicUsage: a0 / d9 / d13 pin names as on Uno/Nano-class boards.
+// On generic ESP32 / M5Stack / Core2 there are no a0-style names and
+// GPIO9 is flash-excluded; use e.g. input::d26 and pwm::d13 instead
+// (see examples/StreamBusReserve for per-board pin choices), and
+// ESP32Servo instead of the standard Servo library.
 #define PINSTREAM_LANG_JA
 #include <Servo.h>
 #include "Pinstream.h"

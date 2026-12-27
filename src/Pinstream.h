@@ -115,10 +115,10 @@
     #error "Pinstream: Usesmode must be 0 or 1"
 #endif
 
-#define PINSTREAM_VERSION "1.3.0"
+#define PINSTREAM_VERSION "1.3.1"
 #define PINSTREAM_MAJOR_VERSION 1
 #define PINSTREAM_MINOR_VERSION 3
-#define PINSTREAM_PATCH_VERSION 0
+#define PINSTREAM_PATCH_VERSION 1
 
 class Servo;
 class ServoEasing;
@@ -780,6 +780,7 @@ namespace pinstream{
 
         template <uint8_t pinnum,typename T>
         void writedispatch(outputtag,bool_constant<true>,T val){
+            static_assert(!adconly<pinnum>::value, PINSTREAM_MSG_ADCONLY_OUTPUT);
             static_assert(isanalog<pinnum>::value, PINSTREAM_MSG_ANALOG_ONLY);
             ensure_pwm_mode<pinnum>();
             analogWrite(pinnum,val);
@@ -1189,7 +1190,9 @@ namespace pinstream{
             RuntimePinStream<detail::outputtag> stream, T val){
         const uint8_t pin = stream.pin;
         if(detail::runtime_pin_check_write<detail::outputtag>(pin)){
-            if(is_analog(pin) || adc_only(pin)){
+            if(adc_only(pin)){
+                detail::setstate(pin, state::fail);
+            }else if(is_analog(pin)){
                 detail::ensure_pwm_mode_runtime(pin);
                 analogWrite(pin, val);
             }else{
@@ -1780,8 +1783,8 @@ namespace pinstream{
     struct IcsServoStream<255>{};
 
     template <uint8_t servo_id>
-    bool operator!(IcsServoStream<servo_id>){
-        return detail::get_ics_state(servo_id) != state::good;
+    bool operator!(IcsServoStream<servo_id> s){
+        return !static_cast<bool>(s);
     }
 
     inline bool operator!(IcsServoStream<255>) = delete;

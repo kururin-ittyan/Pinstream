@@ -2,7 +2,7 @@
 
 Pinstream is a C++11 header-only library for Arduino that provides `iostream`-style operators for pin I/O, servo control, and logging.
 
-- **Current Version**: `1.3.0` (Board definitions: `1.5.0` / Language definitions: `1.2.0`)
+- **Current Version**: `1.3.1` (Board definitions: `1.5.0` / Language definitions: `1.2.0`)
 - **Supported Boards**: ATmega328P (Uno/Nano), ATmega32U4 (Leonardo/Micro), ATmega2560 (Mega), Arduino Nano Every (ATmega4809), ESP32, ESP32-P4, XIAO ESP32-S3 (Sense), M5Stack (Core/Basic/Fire), M5Stack Core2, RP2040 (Raspberry Pi Pico), RP2350 (Raspberry Pi Pico 2/2 W), Arduino Nano R4 / UNO R4 Minima & WiFi (Renesas RA4M1)
 - **License**: [Pinstream Low Copyright Custom License v2.4 or any later version](LICENSE) ([English reference translation](LICENSE_EN.md); the Japanese version always prevails)
 - **Japanese README**: [README.md](README.md)
@@ -86,7 +86,12 @@ void loop() {
 }
 ```
 
-## Verification Status (1.3.0)
+> The quick start above and `examples/BasicUsage` assume Uno/Nano-class
+> `a0` / `d9` / `d13` pin names. Generic ESP32 / M5Stack / Core2 have no
+> `a0`-style names and GPIO9 is flash-excluded; use e.g. `input::d26` and
+> `pwm::d13` there (see `examples/StreamBusReserve` for per-board choices).
+
+## Verification Status (1.3.1)
 
 - **Host Unit Tests (PASS)**: Verified via `tests/run_tests.sh` across all board configurations (including ESP32-P4) with `-std=c++11 -pedantic-errors -Wall -Wextra -Werror`, `Usesmode=0/1`, `map_range` integer arithmetic, pinMode cache, ESP32/M5-internal/Pico 2 W wireless/XIAO camera pin rejection, VarSpeedServo unsupported-board rejection, pin reservation (I2C/SPI/CS/custom predicate) with bulk-`any` skipping, runtime `any(pin)` fail behavior, multi-servo 4 backends, and ICS 3.5/3.6 mock behavior.
 - **Real-core compile verified**: ESP32-P4 (esp32 core 4.0.0, `esp32:esp32:esp32p4`, with board-selection guard, reservation, runtime `any(pin)`, d54/a13), XIAO ESP32-S3, and Arduino Nano/Uno compile with 1.3.0 on real cores. Existing boards (Nano Every / Pico 2 & 2 W / UNO R4 / M5Stack family etc.) were real-core compile-verified at 1.2.0 and remain covered by CI.
